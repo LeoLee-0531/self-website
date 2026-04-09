@@ -40,6 +40,10 @@ Use **Gitmoji + Conventional Commits** for all commit messages.
 | 🗑️ | `remove` | Removing code or files |
 | 🚀 | `deploy` | Deployment related changes |
 
+### Rules
+
+- Never include `Co-Authored-By` or any AI attribution in commit messages.
+
 ### Examples
 
 ```
