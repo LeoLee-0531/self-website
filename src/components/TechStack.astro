@@ -1,0 +1,330 @@
+---
+interface Props {
+  className?: string;
+}
+
+const { className = "" } = Astro.props;
+
+// Figma-sourced icon asset URLs (localhost:3845 is accessible during Figma dev inspection)
+const icons: Record<string, string> = {
+  docker:      "http://localhost:3845/assets/5f9b7009ca208a5810cb78c270367f6960543af5.svg",
+  nginx:       "http://localhost:3845/assets/d91722d2e96ff84ec1dff3ae08928782560145d4.svg",
+  network:     "http://localhost:3845/assets/9c1aceab410e33dcf6e36e302f9038d5759f252d.svg",
+  figma:       "http://localhost:3845/assets/8815cff2e8464a3fcc3e60215e976b83c88b6253.svg",
+  sass:        "http://localhost:3845/assets/6ce7fa9ba68036ed63d2d830f4f5387d0b2a5a95.svg",
+  tailwindcss: "http://localhost:3845/assets/4aa780c740323a98a74d2d711bf6f64470b04ea3.svg",
+  python:      "http://localhost:3845/assets/b6abd982736036b2204fc537429a995663c1ab50.svg",
+  linux:       "http://localhost:3845/assets/3ecd454918d335684f8bdb2a20e476909f10aa91.svg",
+  git:         "http://localhost:3845/assets/07b0a00f2510b79f081475c24a64fa25076cd453.svg",
+  mongodb:     "http://localhost:3845/assets/ba593fbc20d05106a9f542da049a4fd71e41f9ac.svg",
+  postgresql:  "http://localhost:3845/assets/00d7fe13c6e9db98429e387266737564edec9f14.svg",
+  prisma:      "http://localhost:3845/assets/ffa4b3802af83c0ce5e3f84125380a4175602839.svg",
+  nodejs:      "http://localhost:3845/assets/dcd0274a40a8f19ef35b31eba9ec7d06a58c621c.svg",
+  typescript:  "http://localhost:3845/assets/92f7feb79ac4912917386b1392f96e0ae3c376f5.svg",
+  javascript:  "http://localhost:3845/assets/e207987f657c6a0e116888069f37a034ac85a9b7.svg",
+  nextjs:      "http://localhost:3845/assets/f76f9f0384bd10f34b3186bd92035d38df3a5616.svg",
+  react:       "http://localhost:3845/assets/0ab5e4c2f7156e8016d1002b021571895dd25926.svg",
+  express:     "http://localhost:3845/assets/31740400640abbd6c7a81586c3dcbeca63a73b8f.svg",
+};
+
+// TILE_SIZE + GAP defines the cell stride
+// Figma uses 88px tiles with 16px gap → stride = 104
+const TILE = 88;
+const GAP  = 16;
+const STRIDE = TILE + GAP;  // 104
+
+// Grid dimensions matching the Figma: 12 cols × 12 rows
+const COLS = 12;
+const ROWS = 12;
+
+// Total inner grid size
+const GRID_W = COLS * STRIDE - GAP; // 1232px
+const GRID_H = ROWS * STRIDE - GAP; // 1232px
+
+// Skills: col and row are 0-based indices into the 12×12 grid
+// Positions derived from the Figma design screenshot layout
+const skills = [
+  { name: "React",       icon: "react",       col: 5, row: 4 },
+  { name: "Next.js",     icon: "nextjs",      col: 4, row: 4 },
+  { name: "Javascript",  icon: "javascript",  col: 4, row: 3, small: true },
+  { name: "Typescript",  icon: "typescript",  col: 3, row: 3, small: true },
+  { name: "node.js",     icon: "nodejs",      col: 5, row: 5 },
+  { name: "Express",     icon: "express",     col: 5, row: 4, highlighted: true },
+  { name: "Prisma",      icon: "prisma",      col: 6, row: 4 },
+  { name: "Postgres",    icon: "postgresql",  col: 6, row: 3 },
+  { name: "Mongo",       icon: "mongodb",     col: 7, row: 3 },
+  { name: "Git",         icon: "git",         col: 5, row: 6 },
+  { name: "Linux",       icon: "linux",       col: 4, row: 6 },
+  { name: "Python",      icon: "python",      col: 5, row: 7 },
+  { name: "Tailwind",    icon: "tailwindcss", col: 6, row: 7 },
+  { name: "Sass",        icon: "sass",        col: 7, row: 7 },
+  { name: "Figma",       icon: "figma",       col: 3, row: 7 },
+  { name: "Network",     icon: "network",     col: 3, row: 6 },
+  { name: "Nginx",       icon: "nginx",       col: 3, row: 5 },
+  { name: "Docker",      icon: "docker",      col: 4, row: 8 },
+];
+
+// Generate all background tile positions
+const bgTiles = Array.from({ length: COLS * ROWS }, (_, i) => ({
+  col: i % COLS,
+  row: Math.floor(i / COLS),
+}));
+---
+
+<section class={`tech-stack ${className}`}>
+  <div class="content-wrapper">
+    <header class="section-header">
+      <div class="badge-wrapper">
+        <span class="badge">Tech Stack</span>
+      </div>
+      <h2 class="title">
+        Tools of the <br />
+        <span class="highlight">Trade</span>
+      </h2>
+      <p class="description">
+        The technologies I use to build robust, scalable systems.
+      </p>
+    </header>
+
+    <!--
+      The isometric card.
+      Two absolutely-stacked layers exist inside .iso-wrapper:
+        1. .bg-grid  — the semi-transparent background tiles
+        2. .icon-grid — the coloured skill tiles (shifted up slightly)
+      Both layers share the same isometric transform applied to .iso-wrapper.
+    -->
+    <div class="grid-container">
+      <div class="iso-wrapper">
+
+        <!-- Background tile layer -->
+        <div class="tile-grid bg-grid">
+          {bgTiles.map((t) => (
+            <div
+              class="bg-tile"
+              style={`left:${t.col * STRIDE}px; top:${t.row * STRIDE}px;`}
+            />
+          ))}
+        </div>
+
+        <!-- Skill icon layer (raised above bg-grid with a small translateY) -->
+        <div class="tile-grid icon-grid">
+          {skills.map((s) => (
+            <div
+              class={`skill-icon${s.highlighted ? " highlighted" : ""}`}
+              style={`left:${s.col * STRIDE}px; top:${s.row * STRIDE}px;`}
+            >
+              <div class="icon-wrapper">
+                <img
+                  src={icons[s.icon]}
+                  alt={s.name}
+                  loading="lazy"
+                  width="24"
+                  height="24"
+                />
+              </div>
+              <span class={`skill-name${s.small ? " small" : ""}`}>{s.name}</span>
+            </div>
+          ))}
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<style lang="scss">
+  /* ─── Section wrapper ─────────────────────────────────────── */
+  .tech-stack {
+    padding: 8rem 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .content-wrapper {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 4rem;
+  }
+
+  /* ─── Header ──────────────────────────────────────────────── */
+  .section-header {
+    margin-bottom: 6rem;
+    max-width: 672px;
+
+    .badge-wrapper { margin-bottom: 1rem; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      background-color: $orange-50;
+      color: $cyan-10;
+      font-family: $font-outfit;
+      font-weight: 700;
+      font-size: 14px;
+      border-radius: 4px;
+    }
+
+    .title {
+      font-weight: 900;
+      font-size: 48px;
+      line-height: 1;
+      color: $cyan-10;
+      letter-spacing: -1.2px;
+      margin-bottom: 1.5rem;
+      text-transform: none;
+
+      .highlight { color: $cyan-37; }
+    }
+
+    .description {
+      font-weight: 500;
+      font-size: 24px;
+      color: $cyan-26;
+      line-height: 32px;
+    }
+  }
+
+  /* ─── Isometric card ────────────────────────────────────── */
+  .grid-container {
+    height: 520px;
+    background-color: #cdf9f0;
+    border-radius: 24px;
+    overflow: hidden;
+    position: relative;
+
+    /* Centre the iso-wrapper inside the card */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /*
+   * iso-wrapper is the element that receives the isometric CSS transform.
+   * It is oversized so that the rotated grid fills the card edge-to-edge.
+   * Figma transform: rotate(-28.29deg) scaleY(0.83) skewX(33.43deg)
+   * We use individual transform functions which compose left-to-right:
+   *   skewX first, then scaleY, then rotate.
+   */
+  .iso-wrapper {
+    position: relative;
+    /*
+     * Make the wrapper large enough that the rotated grid covers the card.
+     * The Figma container is ~2145px × 1154px at original scale.
+     * We scale it down to fit: the card is ~1360px wide after padding,
+     * so a scale factor of about 0.6 works well.
+     */
+    width: 1232px;
+    height: 1232px;
+
+    /*
+     * Figma's transform order (applied right-to-left in CSS):
+     *   rotate(-28.29deg) scaleY(0.83) skewX(33.43deg)
+     * In CSS shorthand, functions apply right-to-left, so:
+     */
+    transform:
+      scale(0.6)
+      rotate(-28.29deg)
+      scaleY(0.83)
+      skewX(33.43deg);
+    transform-origin: center center;
+  }
+
+  /* Both tile grids share the same absolute positioning system */
+  .tile-grid {
+    position: absolute;
+    inset: 0;
+    width: 1232px;
+    height: 1232px;
+  }
+
+  /* The icon grid is raised slightly to create a 3-D offset from the bg */
+  .icon-grid {
+    transform: translateY(-8px);
+  }
+
+  /* ─── Background tiles ──────────────────────────────────── */
+  .bg-tile {
+    position: absolute;
+    width: 88px;
+    height: 88px;
+    background-color: rgba(22, 167, 160, 0.2);
+    border-radius: 20px;
+  }
+
+  /* ─── Skill icon tiles ──────────────────────────────────── */
+  .skill-icon {
+    position: absolute;
+    width: 88px;
+    height: 88px;
+    background-color: #31c3b9;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    overflow: hidden;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+                background-color 0.2s ease,
+                box-shadow 0.2s ease;
+
+    &:hover {
+      background-color: #16a7a0;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+      transform: scale(1.08) translateY(-4px);
+    }
+
+    &.highlighted {
+      background-color: #72ffe8;
+      box-shadow: 0 0 100px 40px #dcfff9;
+      z-index: 10;
+
+      .skill-name { color: #117474; }
+
+      img { filter: none; }
+    }
+
+    .icon-wrapper {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      img {
+        width: 24px;
+        height: 24px;
+        object-fit: contain;
+        display: block;
+      }
+    }
+
+    .skill-name {
+      font-family: $font-outfit;
+      font-weight: 500;
+      font-size: 16px;
+      line-height: 26px;
+      color: $white;
+      white-space: nowrap;
+
+      &.small {
+        font-size: 14px;
+        line-height: 20px;
+      }
+    }
+  }
+
+  /* ─── Responsive ────────────────────────────────────────── */
+  @media (max-width: 1024px) {
+    .content-wrapper { padding: 0 2rem; }
+    .section-header .title { font-size: 36px; }
+
+    .iso-wrapper { transform: scale(0.45) rotate(-28.29deg) scaleY(0.83) skewX(33.43deg); }
+  }
+
+  @media (max-width: 640px) {
+    .grid-container { height: 360px; }
+    .iso-wrapper { transform: scale(0.32) rotate(-28.29deg) scaleY(0.83) skewX(33.43deg); }
+  }
+</style>
