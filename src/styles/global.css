@@ -13,6 +13,10 @@
   --color-white: #ffffff;
   --color-black: #000000;
   --color-orange-50: #f59f0a;
+  
+  --color-cyan-50-20: rgba(47, 208, 197, 0.2);
+  --color-cyan-37-10: rgba(22, 167, 160, 0.1);
+  --color-cyan-50-15: rgba(47, 208, 197, 0.15);
 
   /* Semantic Color Mappings */
   --color-primary: var(--color-cyan-37);
@@ -24,6 +28,28 @@
   --color-text-muted: var(--color-cyan-26);
   --color-text-invert: var(--color-white);
 
+  /* Font Family Variables */
+  --font-outfit: "Outfit", sans-serif;
+  --font-borel: "Borel", sans-serif;
+  --font-roboto: "Roboto", sans-serif;
+  --font-primary: "Outfit", "Borel", "Roboto", sans-serif;
+
   /* Spacing Variables */
   --spacing-hero-padding: 8rem;
+}
+
+@utility font-outfit {
+  font-family: var(--font-outfit);
+}
+
+@utility font-roboto {
+  font-family: var(--font-roboto);
+}
+
+@utility font-borel {
+  font-family: var(--font-borel);
+}
+
+@utility font-primary {
+  font-family: var(--font-primary);
 }
