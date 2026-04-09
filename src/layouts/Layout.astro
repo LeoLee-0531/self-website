@@ -1,7 +1,8 @@
 ---
-import '../styles/global.css';
+import "../styles/global.css";
 ---
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
@@ -10,18 +11,33 @@ import '../styles/global.css';
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="generator" content={Astro.generator} />
 		<title>Leo's Website</title>
+		<!-- Google Fonts -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=Borel&family=Outfit:wght@100..900&display=swap" rel="stylesheet">
 	</head>
 	<body>
 		<slot />
+
+		<style lang="scss">
+			html,
+			body {
+				margin: 0;
+				width: 100%;
+				height: 100%;
+				background-color: $bg-primary;
+				font-family: $font-primary;
+			}
+
+			h1,
+			h2,
+			h3,
+			h4,
+			h5,
+			h6 {
+				font-family: $font-primary;
+				font-weight: 800;
+			}
+		</style>
 	</body>
 </html>
-
-<style lang="scss">
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-		background-color: $bg-primary;
-	}
-</style>
