@@ -2,11 +2,15 @@
 $cyan-10: #042d2f;
 $cyan-26: #117474;
 $cyan-37: #16a7a0;
+$cyan-48: #31c3b9;
 $cyan-50: #2fd0c5;
+$cyan-72: #72ffe8;
 $cyan-80: #b8e0de;
 $cyan-89: #cdf9f0;
+$cyan-93: #dcfff9;
 
 $grey-97: #f2fdfa;
+$grey-98: #fcfbf8;
 $white: #ffffff;
 $black: #000000;
 
@@ -28,8 +32,46 @@ $secondary: $cyan-26;
 
 $accent: $orange-50;
 
+// color with opacity
+$cyan-50-20: rgba(47, 208, 197, 0.2);
+$cyan-50-15: rgba(47, 208, 197, 0.15);
+$cyan-50-10: rgba(47, 208, 197, 0.1);
+$cyan-37-10: rgba(22, 167, 160, 0.1);
+$cyan-37-5: rgba(22, 167, 160, 0.05);
+
 // fonts
 $font-outfit: "Outfit", sans-serif;
 $font-borel: "Borel", sans-serif;
 $font-roboto: "Roboto", sans-serif;
 $font-primary: "Outfit", "Borel", "Roboto", sans-serif;
+
+// font sizes
+$font-size-12: 0.75rem;
+$font-size-14: 0.875rem;
+$font-size-16: 1rem;
+$font-size-18: 1.125rem;
+$font-size-20: 1.25rem;
+$font-size-24: 1.5rem;
+$font-size-36: 2.25rem;
+$font-size-48: 3rem;
+$font-size-96: 6rem;
+
+// font weights
+$font-weight-medium: 500;
+$font-weight-bold: 700;
+$font-weight-black: 900;
+
+// line heights
+$line-height-20: 1.25rem;
+$line-height-26: 1.625rem;
+$line-height-28: 1.75rem;
+$line-height-32: 2rem;
+$line-height-40: 2.5rem;
+
+// letter spacings
+$letter-spacing-tight: -0.3rem;
+$letter-spacing-snug: -0.075rem;
+
+// spacing
+$spacing-s: 1rem;
+$spacing-outer-padding: 4rem;

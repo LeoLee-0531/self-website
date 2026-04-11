@@ -5,18 +5,24 @@
   --color-cyan-10: #042d2f;
   --color-cyan-26: #117474;
   --color-cyan-37: #16a7a0;
+  --color-cyan-48: #31c3b9;
   --color-cyan-50: #2fd0c5;
+  --color-cyan-72: #72ffe8;
   --color-cyan-80: #b8e0de;
   --color-cyan-89: #cdf9f0;
+  --color-cyan-93: #dcfff9;
 
   --color-grey-97: #f2fdfa;
+  --color-grey-98: #fcfbf8;
   --color-white: #ffffff;
   --color-black: #000000;
   --color-orange-50: #f59f0a;
   
   --color-cyan-50-20: rgba(47, 208, 197, 0.2);
-  --color-cyan-37-10: rgba(22, 167, 160, 0.1);
   --color-cyan-50-15: rgba(47, 208, 197, 0.15);
+  --color-cyan-50-10: rgba(47, 208, 197, 0.1);
+  --color-cyan-37-10: rgba(22, 167, 160, 0.1);
+  --color-cyan-37-5: rgba(22, 167, 160, 0.05);
 
   /* Semantic Color Mappings */
   --color-primary: var(--color-cyan-37);
@@ -34,8 +40,37 @@
   --font-roboto: "Roboto", sans-serif;
   --font-primary: "Outfit", "Borel", "Roboto", sans-serif;
 
+  /* Font Size Variables */
+  --font-size-12: 0.75rem;
+  --font-size-14: 0.875rem;
+  --font-size-16: 1rem;
+  --font-size-18: 1.125rem;
+  --font-size-20: 1.25rem;
+  --font-size-24: 1.5rem;
+  --font-size-36: 2.25rem;
+  --font-size-48: 3rem;
+  --font-size-96: 6rem;
+
+  /* Font Weight Variables */
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --font-weight-black: 900;
+
+  /* Line Height Variables */
+  --line-height-20: 1.25rem;
+  --line-height-26: 1.625rem;
+  --line-height-28: 1.75rem;
+  --line-height-32: 2rem;
+  --line-height-40: 2.5rem;
+
+  /* Letter Spacing Variables */
+  --letter-spacing-tight: -0.3rem;
+  --letter-spacing-snug: -0.075rem;
+
   /* Spacing Variables */
   --spacing-hero-padding: 8rem;
+  --spacing-s: 1rem;
+  --spacing-outer-padding: 4rem;
 }
 
 @utility font-outfit {
