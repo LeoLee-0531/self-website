@@ -1,4 +1,6 @@
 ---
+import { Code2, Terminal, Globe } from "@lucide/astro";
+
 interface Props {
   title?: string;
   title2?: string;
@@ -14,8 +16,9 @@ const {
 
 <section class="hero-section">
   <!-- Background Decorations -->
-  <div class="bg-circle bg-circle-1"></div>
-  <div class="bg-circle bg-circle-2"></div>
+  <!-- <div class="bg-decoration bg-decoration-1"></div>
+  <div class="bg-decoration bg-decoration-2"></div>
+  <img class="bg-decoration bg-decoration-3" src="/assets/decorations/bg-triangle.svg" alt="Background Triangle" /> -->
 
   <div class="hero-container">
     <!-- Avatar Column -->
@@ -23,15 +26,15 @@ const {
       <img src="/assets/Avatar.svg" alt="Leo - Full-Stack Developer" class="avatar-img" />
 
       <div class="floating-icon icon-code">
-        <img src="/assets/icons/code.svg" alt="" width="20" height="20" />
+        <Code2 size={20} />
       </div>
 
-      <div class="floating-icon icon-lightning">
-        <img src="/assets/icons/lightning.svg" alt="" width="25" height="25" />
+      <div class="floating-icon icon-terminal">
+        <Terminal size={22} />
       </div>
 
-      <div class="floating-icon icon-sparkle">
-        <img src="/assets/icons/sparkle.svg" alt="" width="32" height="32" />
+      <div class="floating-icon icon-globe">
+        <Globe size={26} />
       </div>
 
       <div class="floating-dot dot-dark"></div>
@@ -50,13 +53,13 @@ const {
 
       <!-- Social Links -->
       <nav class="social-links">
-        <a href="https://github.com" class="social-link" aria-label="GitHub">
+        <a href="https://github.com/leolee-0531" class="social-link" target="_blank" aria-label="GitHub">
           <img src="/assets/icons/GitHub.svg" alt="GitHub" width="20" height="20" />
         </a>
-        <a href="https://instagram.com" class="social-link" aria-label="Instagram">
+        <a href="https://www.instagram.com/leolee0531" class="social-link" target="_blank" aria-label="Instagram">
           <img src="/assets/icons/IG.svg" alt="Instagram" width="22" height="22" />
         </a>
-        <a href="https://linkedin.com" class="social-link" aria-label="LinkedIn">
+        <a href="https://www.linkedin.com/in/you-cheng-li" class="social-link" target="_blank" aria-label="LinkedIn">
           <img src="/assets/icons/Linkedin.svg" alt="LinkedIn" width="22" height="22" />
         </a>
       </nav>
@@ -77,13 +80,13 @@ const {
   }
 
   // Background solid circles (no blur, match Figma)
-  .bg-circle {
+  .bg-decoration {
     position: absolute;
-    border-radius: 9999px;
     pointer-events: none;
     z-index: 0;
 
     &-1 {
+      border-radius: 9999px;
       right: 40px;
       top: 80px;
       width: 256px;
@@ -92,11 +95,17 @@ const {
     }
 
     &-2 {
+      border-radius: 9999px;
       left: 80px;
       bottom: 128px;
       width: 192px;
       height: 192px;
       background-color: rgba($cyan-37, 0.1);
+    }
+
+    &-3 {
+      right: 40px;
+      top: 240px;
     }
   }
 
@@ -108,7 +117,7 @@ const {
     display: flex;
     flex-direction: column-reverse;
     justify-content: center;
-    gap: 3rem;
+    gap: 6rem;
     align-items: center;
     padding: 3rem 0;
 
@@ -125,8 +134,8 @@ const {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: clamp(280px, 35vw, 384px);
-    height: clamp(280px, 35vw, 384px);
+    width: clamp(280px, 22vw, 480px);
+    height: clamp(280px, 22vw, 480px);
     flex-shrink: 0;
   }
 
@@ -159,17 +168,17 @@ const {
       }
     }
 
-    &.icon-lightning {
-      right: 2rem;
+    &.icon-terminal {
+      right: -3rem;
       top: -1rem;
-      width: 3rem;
-      height: 3rem;
+      width: 3.5rem;
+      height: 3.5rem;
       background-color: $orange-50;
     }
 
-    &.icon-sparkle {
+    &.icon-globe {
       right: -2rem;
-      bottom: 0.75rem;
+      bottom: -5rem;
       width: 4rem;
       height: 4rem;
       background-color: $cyan-89;
@@ -183,7 +192,7 @@ const {
     z-index: 20;
 
     &.dot-dark {
-      left: 1rem;
+      left: -3rem;
       bottom: -2.5rem;
       width: 2.5rem;
       height: 2.5rem;
@@ -218,9 +227,9 @@ const {
 
   .hero-title {
     font-family: $font-outfit;
-    font-weight: 900;
+    font-weight: $font-weight-black;
     color: $cyan-10;
-    font-size: clamp(48px, 8vw, 96px);
+    font-size: clamp($font-size-48, 6vw, $font-size-96);
     line-height: 1;
     letter-spacing: -0.05em;
     margin: 0;
@@ -232,9 +241,9 @@ const {
 
   .hero-tagline {
     font-family: $font-outfit;
-    font-weight: 900;
+    font-weight: $font-weight-black;
     color: $cyan-26;
-    font-size: clamp(1.25rem, 3vw, 48px);
+    font-size: clamp($font-size-16, 2.5vw, $font-size-48);
     letter-spacing: -0.025em;
     margin: 1rem 0 0;
   }
@@ -250,18 +259,48 @@ const {
   }
 
   .social-link {
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 3rem;
+    height: 3rem;
     background-color: $cyan-89;
     color: $cyan-26;
     border-radius: 20px;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background-color 0.2s;
-
-    &:hover {
-      background-color: $cyan-80;
-    }
   }
 </style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.social-link').forEach((link) => {
+    let anim: Animation | null = null;
+
+    function getCurrentY(): number {
+      const t = getComputedStyle(link).transform;
+      return t === 'none' ? 0 : new DOMMatrix(t).m42;
+    }
+
+    link.addEventListener('mouseenter', () => {
+      const fromY = getCurrentY(); // read BEFORE cancel clears fill
+      anim?.cancel();
+      const ratio = Math.abs((-8 - fromY) / 8);
+      anim = link.animate(
+        [{ transform: `translateY(${fromY}px)` }, { transform: 'translateY(-8px)' }],
+        { duration: 200 * Math.max(ratio, 0.05), easing: 'ease-out', fill: 'forwards' }
+      );
+    });
+
+    link.addEventListener('mouseleave', () => {
+      const forward = anim;
+      if (!forward) return;
+      forward.finished
+        .then(() => {
+          const fromY = getCurrentY();
+          anim = link.animate(
+            [{ transform: `translateY(${fromY}px)` }, { transform: 'translateY(0px)' }],
+            { duration: 200, easing: 'ease-out', fill: 'forwards' }
+          );
+        })
+        .catch(() => {}); // cancel() rejects finished → swallow AbortError
+    });
+  });
+</script>
