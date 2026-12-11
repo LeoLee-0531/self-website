@@ -3,37 +3,43 @@ import { Image } from "astro:assets";
 import { ArrowUpRight } from "@lucide/astro";
 import SectionHeader from "./SectionHeader.astro";
 import { allProjectsHref, experiments, featured } from "../data/projects";
+import { useLocale } from "../i18n";
+
+const { t } = useLocale(Astro.currentLocale);
 ---
 
 <section class="projects" id="projects">
   <div class="content-wrapper">
     <SectionHeader
-      badge="Portfolio"
-      title={["Featured", "Projects"]}
-      description="A selection of recent work showcasing full-stack development and system architecture."
+      badge={t({ en: "Portfolio", zh: "作品集" })}
+      title={t({ en: ["Featured", "Projects"], zh: ["精選作品"] })}
+      description={t({
+        en: "A selection of recent work showcasing full-stack development and system architecture.",
+        zh: "近期的作品，著重全端開發與系統架構。",
+      })}
     />
   </div>
 
   <div class="project-grid">
     <article class="featured">
       <div class="featured-text">
-        <p class="category">{featured.category}</p>
+        <p class="category">{t(featured.category)}</p>
         <h3 class="featured-title">
           {featured.href ? (
-            <a href={featured.href} target="_blank" rel="noopener">{featured.title}</a>
+            <a href={featured.href} target="_blank" rel="noopener">{t(featured.title)}</a>
           ) : (
-            featured.title
+            t(featured.title)
           )}
         </h3>
-        <p class="featured-summary">{featured.summary}</p>
-        <ul class="stack" aria-label="Tech stack">
+        <p class="featured-summary">{t(featured.summary)}</p>
+        <ul class="stack" aria-label={t({ en: "Tech stack", zh: "使用技術" })}>
           {featured.stack.map((tool) => <li>{tool}</li>)}
         </ul>
       </div>
       <Image
         class="featured-media"
         src={featured.image}
-        alt={featured.imageAlt}
+        alt={t(featured.imageAlt)}
         widths={[960, 1440, 1920, 2880]}
         sizes="(max-width: 640px) 200vw, (max-width: 1024px) 100vw, 76vw"
         quality={80}
@@ -44,28 +50,28 @@ import { allProjectsHref, experiments, featured } from "../data/projects";
 
     <div class="band">
       <div class="content-wrapper columns">
-        <h3 class="experiments-title">Prototypes &amp; experiments</h3>
+        <h3 class="experiments-title">{t({ en: "Prototypes & experiments", zh: "原型與實驗" })}</h3>
         <div>
           <ul class="experiments">
             {experiments.map((item) => (
               <li>
                 <h4 class="experiment-title">
                   {item.href ? (
-                    <a href={item.href} target="_blank" rel="noopener">{item.title}</a>
+                    <a href={item.href} target="_blank" rel="noopener">{t(item.title)}</a>
                   ) : (
-                    item.title
+                    t(item.title)
                   )}
                 </h4>
-                <p class="stage">{item.stage}</p>
-                <p class="experiment-summary">{item.summary}</p>
-                <ul class="stack" aria-label="Tech stack">
+                <p class="stage">{t(item.stage)}</p>
+                <p class="experiment-summary">{t(item.summary)}</p>
+                <ul class="stack" aria-label={t({ en: "Tech stack", zh: "使用技術" })}>
                   {item.stack.map((tool) => <li>{tool}</li>)}
                 </ul>
               </li>
             ))}
           </ul>
           <a class="more" href={allProjectsHref} target="_blank" rel="noopener">
-            More on GitHub
+            {t({ en: "More on GitHub", zh: "在 GitHub 看更多" })}
             <ArrowUpRight size={20} strokeWidth={2.25} aria-hidden="true" />
           </a>
         </div>
@@ -169,6 +175,10 @@ import { allProjectsHref, experiments, featured } from "../data/projects";
     line-height: 1.15;
     letter-spacing: -0.015em;
     text-wrap: balance;
+
+    &:lang(zh) {
+      letter-spacing: 0;
+    }
 
     @media (max-width: 640px) {
       font-size: 1.875rem;

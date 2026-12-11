@@ -1,23 +1,29 @@
 ---
 import SectionHeader from "./SectionHeader.astro";
 import { education, introduction } from "../data/about";
+import { useLocale } from "../i18n";
+
+const { t } = useLocale(Astro.currentLocale);
 ---
 
 <section class="about" id="about">
   <div class="content-wrapper">
-    <SectionHeader badge="About Me" title={["Nice to", "meet you"]} />
+    <SectionHeader
+      badge={t({ en: "About Me", zh: "關於我" })}
+      title={t({ en: ["Nice to", "meet you"], zh: ["很高興認識你"] })}
+    />
 
     <div class="body">
-      <p class="introduction">{introduction}</p>
+      <p class="introduction">{t(introduction)}</p>
 
-      <h3 class="education-title">Education</h3>
+      <h3 class="education-title">{t({ en: "Education", zh: "學歷" })}</h3>
       <ul class="education">
         {
           education.map((item) => (
             <li>
-              <p class="degree">{item.degree}</p>
-              <p class="school">{item.school}</p>
-              <p class="period">{item.period}</p>
+              <p class="degree">{t(item.degree)}</p>
+              <p class="school">{t(item.school)}</p>
+              <p class="period">{t(item.period)}</p>
             </li>
           ))
         }

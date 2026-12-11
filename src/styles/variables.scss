@@ -28,11 +28,11 @@ $text-invert: $night;
 
 $accent: $apricot;
 
-// fonts (the --webfont-* variables come from `fonts` in astro.config.mjs)
-$font-display: var(--webfont-young-serif);
-$font-outfit: var(--webfont-outfit);
+// fonts (the --type-* variables are set per language in Layout.astro)
+$font-display: var(--type-display);
+$font-outfit: var(--type-text);
 $font-roboto: "Roboto", sans-serif;
-$font-primary: var(--webfont-outfit);
+$font-primary: var(--type-text);
 
 // font sizes
 $font-size-12: 0.75rem;

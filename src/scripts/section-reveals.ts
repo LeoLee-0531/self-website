@@ -5,7 +5,6 @@ import { inView, scroll, stagger } from "motion";
 import { animate } from "motion/mini";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-const root = document.documentElement;
 
 const all = (selector: string, within: ParentNode = document) =>
   Array.from(within.querySelectorAll<HTMLElement>(selector));
@@ -15,14 +14,17 @@ const isBelow = (element: Element) => element.getBoundingClientRect().top > wind
 /** Hands the elements back to the stylesheet, so hover states work again. */
 const release = (elements: HTMLElement[]) => elements.forEach((element) => element.removeAttribute("style"));
 
-// Headings rise from a cut edge, like the name in the footer.
+// Headings rise from a cut edge, like the name in the footer. The lines are looked
+// up on arrival, because language-swap.ts may have replaced them by then.
 function headings() {
   for (const title of all(".section-header .title").filter(isBelow)) {
-    const lines = all(".line > span", title);
-    for (const line of lines) line.style.transform = "translateY(110%)";
+    title.style.opacity = "0";
     inView(
       title,
       () => {
+        const lines = all(".line > span", title);
+        for (const line of lines) line.style.transform = "translateY(110%)";
+        release([title]);
         animate(
           lines,
           { transform: ["translateY(110%)", "translateY(0%)"] },
@@ -79,26 +81,32 @@ function tools() {
   );
 }
 
-// The introduction lights up at reading pace, word by word.
+// The introduction lights up at reading pace, word by word. Chinese has no spaces
+// between words, so there it goes character by character.
 function introduction() {
   const text = document.querySelector<HTMLElement>(".introduction");
   if (!text || !isBelow(text)) return;
 
-  const original = text.textContent ?? "";
-  const words = original.split(/(\s+)/).map((part) => {
-    if (!part.trim()) return part;
-    const word = document.createElement("span");
-    word.textContent = part;
-    word.style.opacity = "0.2";
-    return word;
-  });
-  text.replaceChildren(...words);
-  const spans = all("span", text);
+  text.style.opacity = "0.2";
   inView(
     text,
     () => {
+      const original = text.textContent ?? "";
+      const words = (original.match(/\s+|\p{Script=Han}|[^\s\p{Script=Han}]+/gu) ?? []).map((part) => {
+        if (!part.trim()) return part;
+        const word = document.createElement("span");
+        word.textContent = part;
+        word.style.opacity = "0.2";
+        return word;
+      });
+      text.replaceChildren(...words);
+      release([text]);
+      const spans = all("span", text);
       animate(spans, { opacity: [0.2, 1] }, { duration: 0.4, delay: stagger(0.9 / spans.length), ease: "easeOut" }).then(
-        () => (text.textContent = original),
+        () => {
+          // Unless the language changed in the meantime.
+          if (spans[0]?.isConnected) text.textContent = original;
+        },
       );
     },
     { margin: "0px 0px -25% 0px" },
