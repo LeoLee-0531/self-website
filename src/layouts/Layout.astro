@@ -19,6 +19,10 @@ import "../styles/global.css";
 	<body>
 		<slot />
 
+		<script>
+			import "../scripts/clean-url";
+		</script>
+
 		<style lang="scss">
 			html,
 			body {
@@ -41,6 +45,11 @@ import "../styles/global.css";
 			// src/scripts/end-bounce.ts replaces it there and restores it at the top.
 			html {
 				overscroll-behavior-y: none;
+			}
+
+			// Focused only by src/scripts/clean-url.ts after a jump, not a control.
+			:global([tabindex="-1"]:focus) {
+				outline: none;
 			}
 
 			:global(::selection) {
