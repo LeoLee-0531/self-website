@@ -1,3 +1,5 @@
-# File names in /_astro change with their content, so they never go stale.
+# File names in /_astro change with their content, but this rule also covers the
+# 404s of the first seconds after a deploy. A browser must not keep those for long,
+# so files are checked again in the background instead of being kept for a year.
 /_astro/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
