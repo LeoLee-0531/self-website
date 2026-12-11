@@ -9,12 +9,13 @@ import "../styles/global.css";
 		<meta name="viewport" content="width=device-width" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
+		<meta name="theme-color" content="#94897b" />
 		<meta name="generator" content={Astro.generator} />
 		<title>Leo's Website</title>
 		<!-- Google Fonts -->
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link href="https://fonts.googleapis.com/css2?family=Borel&family=Outfit:wght@100..900&display=swap" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&family=Young+Serif&display=swap" rel="stylesheet">
 	</head>
 	<body>
 		<slot />
@@ -26,7 +27,14 @@ import "../styles/global.css";
 				width: 100%;
 				height: 100%;
 				background-color: $bg-primary;
+				color: $text-main;
+				color-scheme: dark;
 				font-family: $font-primary;
+			}
+
+			:global(::selection) {
+				background-color: $apricot;
+				color: $night;
 			}
 
 			h1,

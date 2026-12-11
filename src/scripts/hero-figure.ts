@@ -1,0 +1,454 @@
+import {
+  Color,
+  DirectionalLight,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshStandardMaterial,
+  NeutralToneMapping,
+  PCFShadowMap,
+  PerspectiveCamera,
+  PMREMGenerator,
+  Scene,
+  SRGBColorSpace,
+  Vector3,
+  WebGLRenderer,
+  type Object3D,
+} from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
+/**
+ * Real-time character bust for the home hero.
+ *
+ * The model is authored with the top of the hair at y = 1 and the chest cut at
+ * y = 0 (its hem runs on below that, out of frame), so every framing value
+ * below is a fraction of that height. Names come from the model: materials
+ * "face", "skin", "hair", "hoodie", "tips", "metal", "lens"; the "headJoint"
+ * bone turns the head on the neck while the body stays; one pivot per eye.
+ */
+
+/**
+ * Where the figure sits inside the poster image, as fractions of the poster's
+ * height. The poster is a render of this same model, and the opening camera is
+ * solved from the poster's box, so CSS alone decides the composition and the
+ * crossfade does not jump.
+ */
+const POSTER_FIGURE = { top: 0.028, height: 0.6993 };
+
+/**
+ * Where the figure ends up: standing behind the next section's card.
+ * travel: scroll distance of the move, as a fraction of the window height.
+ * cut: height on the figure that meets the card's top edge.
+ * headTop: distance from the section's top to the hair, in pixels.
+ * inset: space between the sleeve and the card's right edge, in card widths.
+ */
+const DESK = { travel: 0.85, cut: 0.33, headTop: 36, inset: 0.05 };
+const FIGURE_HALF_WIDTH = 0.53;
+const DESK_QUERY = "(min-width: 1024px)";
+
+// All angles are radians; the opening pose faces the visitor, like the poster.
+// Behind the card the body opens towards the heading on the left, and without
+// a pointer the eyes rest on the tiles (in figure heights from the eyes).
+const DESK_BODY_YAW = -0.24;
+const DESK_LOOK = { x: -0.42, y: -0.36 };
+// A slow sway, so the figure also reads as 3D on touch screens.
+const IDLE_YAW = 0.05;
+
+// Looking at the pointer: the eyes aim at it exactly, the head takes a share of
+// the turn plus whatever the eyes cannot reach.
+const HEAD_SHARE_YAW = 0.42;
+const HEAD_SHARE_PITCH = 0.3;
+const HEAD_MAX_YAW = 0.6;
+const HEAD_MAX_PITCH = 0.26;
+// Limits keep the iris inside the lids.
+const EYE_MAX_YAW = 0.48;
+// The upper lid already covers part of it, so looking up has less room.
+const EYE_MAX_DOWN = 0.26;
+const EYE_MAX_UP = 0.13;
+// How far in front of the eyes the pointer floats, as a fraction of the view.
+const POINTER_DEPTH = 0.5;
+// 1 crosses the eyes fully on a near pointer, 0 keeps them parallel.
+const VERGENCE = 0.5;
+
+// The key light dims with the room.
+const KEY_LIGHT = 2.2;
+const KEY_LIGHT_DESK = 1.7;
+
+const FOV = 28;
+const DPR_CAP = 2;
+
+export type HeroFigureOptions = {
+  stage: HTMLElement;
+  /** Still render of the same model; its box defines the opening framing. */
+  poster: HTMLElement;
+  canvas: HTMLCanvasElement;
+  modelUrl: string;
+  /** Receives --hero-scroll, --hero-dusk and --hero-travel. */
+  scrollRoot: HTMLElement;
+  /** Card in the next section that the figure moves behind, if there is one. */
+  desk: HTMLElement | null;
+  reducedMotion: boolean;
+  onReady: () => void;
+  onError: (error: unknown) => void;
+};
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const clampEyePitch = (v: number) => Math.min(EYE_MAX_DOWN, Math.max(-EYE_MAX_UP, v));
+const clampAbs = (v: number, max: number) => Math.min(max, Math.max(-max, v));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const easeInOut = (t: number) => t * t * (3 - 2 * t);
+// Frame-rate independent exponential smoothing.
+const damp = (current: number, target: number, lambda: number, dt: number) =>
+  lerp(current, target, 1 - Math.exp(-lambda * dt));
+
+/**
+ * Cheap subsurface scattering: light bleeding red through the skin where the
+ * key light falls off. Without it, skin reads as painted clay.
+ */
+function softenSkin(material: MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `#if NUM_DIR_LIGHTS > 0
+        float keyFacing = dot(normal, directionalLights[0].direction);
+        float bleed = smoothstep(-0.45, 0.1, keyFacing) * (1.0 - smoothstep(0.1, 0.65, keyFacing));
+        outgoingLight += diffuseColor.rgb * vec3(0.17, 0.045, 0.025) * bleed;
+        // Nostrils, brows and the hair edge are painted dark and must not shine.
+        outgoingLight *= mix(0.3, 1.0, smoothstep(0.01, 0.06, dot(diffuseColor.rgb, vec3(0.333))));
+      #endif
+      #include <opaque_fragment>`,
+    );
+  };
+}
+
+export function mountHeroFigure(opts: HeroFigureOptions) {
+  const { stage, poster, canvas, modelUrl, scrollRoot, desk, reducedMotion } = opts;
+  const deskQuery = window.matchMedia(DESK_QUERY);
+
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new Scene();
+  const pmrem = new PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.42;
+  pmrem.dispose();
+
+  // Warm key from the upper left, stone bounce, and a cool rim that lifts the
+  // dark hair off the background.
+  scene.add(new HemisphereLight(new Color("#fff3e2"), new Color("#8d8172"), 0.75));
+
+  const key = new DirectionalLight(new Color("#fff0df"), KEY_LIGHT);
+  key.position.set(-1.5, 2.1, 2.3);
+  key.target.position.set(0, 0.55, 0);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.near = 1;
+  key.shadow.camera.far = 6;
+  key.shadow.camera.left = -0.7;
+  key.shadow.camera.right = 0.7;
+  key.shadow.camera.top = 0.7;
+  key.shadow.camera.bottom = -0.9;
+  key.shadow.radius = 5;
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.004;
+  scene.add(key, key.target);
+
+  const rim = new DirectionalLight(new Color("#bcd3da"), 2.4);
+  rim.position.set(1.9, 1.5, -1.5);
+  scene.add(rim);
+
+  const figure = new Group();
+  scene.add(figure);
+
+  const camera = new PerspectiveCamera(FOV, 1, 0.05, 20);
+
+  // ---- state -------------------------------------------------------------
+  // Pointer position in the window, or null when there is nothing to look at.
+  let pointer: { x: number; y: number } | null = null;
+  const pose = { body: 0, yaw: 0, pitch: 0 };
+  // Where the figure looks, relative to the point between its eyes.
+  const look = { x: 0, y: 0 };
+  const eyes: Object3D[] = [];
+  let head: Object3D | null = null;
+  const eyeCentre = new Vector3();
+  const aim = new Vector3();
+  const ray = new Vector3();
+  let scroll = 0;
+  // Scroll distance of the move behind the card, 0 when there is none.
+  let travel = 0;
+  let width = 0;
+  let height = 0;
+  let visible = true;
+  let running = false;
+  let lastTime = 0;
+  let elapsed = 0;
+  let disposed = false;
+
+  function resize() {
+    const rect = stage.getBoundingClientRect();
+    width = Math.max(1, Math.round(rect.width));
+    height = Math.max(1, Math.round(rect.height));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR_CAP));
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    measureTravel();
+    readScroll();
+    requestFrame();
+  }
+
+  function measureTravel() {
+    const longest = document.documentElement.scrollHeight - window.innerHeight;
+    travel = desk && deskQuery.matches && !reducedMotion ? Math.min(window.innerHeight * DESK.travel, longest) : 0;
+    scrollRoot.style.setProperty("--hero-travel", `${Math.round(travel)}px`);
+  }
+
+  function readScroll() {
+    const next = travel > 0 ? clamp01(-scrollRoot.getBoundingClientRect().top / travel) : 0;
+    if (next !== scroll) {
+      scroll = next;
+      scrollRoot.style.setProperty("--hero-scroll", scroll.toFixed(3));
+      scrollRoot.style.setProperty("--hero-dusk", easeInOut(scroll).toFixed(3));
+      requestFrame();
+    }
+  }
+
+  /**
+   * A placement is the figure's size (pixels per figure height) and where the
+   * point (0, DESK.cut) of the figure lands on the stage, in pixels.
+   */
+  function openPlacement() {
+    const size = poster.offsetHeight * POSTER_FIGURE.height;
+    const top = poster.offsetTop + poster.offsetHeight * POSTER_FIGURE.top;
+    return { size, x: width / 2, y: top + size * (1 - DESK.cut) };
+  }
+
+  function deskPlacement(card: HTMLElement) {
+    // Measured for the moment the move ends, when the stage starts to scroll on.
+    const origin = scrollRoot.getBoundingClientRect().top + travel;
+    const cardRect = card.getBoundingClientRect();
+    const sectionTop = (card.closest("section") ?? card).getBoundingClientRect().top;
+    const size = (cardRect.top - sectionTop - DESK.headTop) / (1 - DESK.cut);
+    return {
+      size,
+      x: cardRect.right - cardRect.width * DESK.inset - size * FIGURE_HALF_WIDTH,
+      y: cardRect.top - origin,
+    };
+  }
+
+  /** Places the camera and returns the view height, in figure heights. */
+  function applyCamera(k: number) {
+    const place = openPlacement();
+    if (k > 0 && desk) {
+      const end = deskPlacement(desk);
+      place.size = lerp(place.size, end.size, k);
+      // Sideways first, so the sleeve clears the heading that scrolls in.
+      place.x = lerp(place.x, end.x, 1 - (1 - k) ** 2);
+      place.y = lerp(place.y, end.y, k);
+    }
+    const view = height / place.size;
+    const centerX = (width / 2 - place.x) / place.size;
+    const centerY = DESK.cut + (place.y - height / 2) / place.size;
+    // The eye stays where the poster was rendered from; only the window it
+    // looks through moves, so the figure keeps one perspective everywhere.
+    const tan = Math.tan((FOV * Math.PI) / 360);
+    const posterView = 1 / POSTER_FIGURE.height;
+    const eyeY = 1 + (POSTER_FIGURE.top - 0.5) * posterView;
+    const distance = posterView / 2 / tan;
+    camera.position.set(0, eyeY, distance);
+    const scale = camera.near / distance;
+    const halfWidth = (view * camera.aspect) / 2;
+    camera.projectionMatrix.makePerspective(
+      (centerX - halfWidth) * scale,
+      (centerX + halfWidth) * scale,
+      (centerY + view / 2 - eyeY) * scale,
+      (centerY - view / 2 - eyeY) * scale,
+      camera.near,
+      camera.far,
+    );
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.updateMatrixWorld();
+    return view;
+  }
+
+  /** Centre between the eyes, in world space, for the current pose. */
+  function readEyeCentre() {
+    eyeCentre.set(0, 0, 0);
+    for (const eye of eyes) eyeCentre.add(eye.getWorldPosition(ray));
+    eyeCentre.divideScalar(eyes.length);
+  }
+
+  /** Advances the pose; returns whether another frame is needed. */
+  function step(dt: number) {
+    const k = easeInOut(scroll);
+    const view = applyCamera(k);
+    key.intensity = lerp(KEY_LIGHT, KEY_LIGHT_DESK, k);
+    if (!head || eyes.length === 0) return false;
+
+    const sway = reducedMotion ? 0 : Math.sin(elapsed * 0.55) * IDLE_YAW;
+    const settle = (current: number, target: number, lambda: number) =>
+      reducedMotion ? target : damp(current, target, lambda, dt);
+
+    // A slow idle float so the figure never reads as a still image.
+    figure.position.y = reducedMotion ? 0 : Math.sin(elapsed * 1.2) * 0.004;
+    pose.body = settle(pose.body, DESK_BODY_YAW * k, 5);
+    figure.rotation.y = pose.body;
+    figure.updateMatrixWorld();
+    readEyeCentre();
+
+    // The pointer, on the plane of the eyes. Without one, look at the visitor,
+    // and at the tiles once behind the card.
+    let lookX = DESK_LOOK.x * k;
+    let lookY = DESK_LOOK.y * k;
+    if (pointer && !reducedMotion) {
+      const rect = stage.getBoundingClientRect();
+      ray.set(((pointer.x - rect.left) / width) * 2 - 1, 1 - ((pointer.y - rect.top) / height) * 2, 0.5);
+      ray.unproject(camera).sub(camera.position);
+      const reach = (eyeCentre.z - camera.position.z) / ray.z;
+      lookX = camera.position.x + ray.x * reach - eyeCentre.x;
+      lookY = camera.position.y + ray.y * reach - eyeCentre.y;
+    }
+    look.x = settle(look.x, lookX, 16);
+    look.y = settle(look.y, lookY, 16);
+    const depth = view * POINTER_DEPTH;
+
+    // Head: its share of the turn, then whatever is left over for the eyes.
+    const wantYaw = Math.atan2(look.x, depth);
+    const wantPitch = Math.atan2(-look.y, Math.hypot(look.x, depth));
+    let headYaw = DESK_BODY_YAW * k + wantYaw * HEAD_SHARE_YAW + sway;
+    headYaw += wantYaw - headYaw - clampAbs(wantYaw - headYaw, EYE_MAX_YAW);
+    let headPitch = wantPitch * HEAD_SHARE_PITCH;
+    headPitch += wantPitch - headPitch - clampEyePitch(wantPitch - headPitch);
+    pose.yaw = settle(pose.yaw, clampAbs(headYaw - pose.body, HEAD_MAX_YAW), 5);
+    pose.pitch = settle(pose.pitch, clampAbs(headPitch, HEAD_MAX_PITCH), 5);
+    head.rotation.set(pose.pitch, pose.yaw, 0, "YXZ");
+    head.updateMatrixWorld();
+    readEyeCentre();
+
+    // Eyes: solved against the head's real pose, so they stay on the pointer
+    // while the head is still catching up.
+    aim.set(eyeCentre.x + look.x, eyeCentre.y + look.y, eyeCentre.z + depth);
+    head.worldToLocal(aim);
+    head.worldToLocal(eyeCentre);
+    for (const eye of eyes) {
+      ray.copy(aim).sub(eyeCentre);
+      ray.x += (eyeCentre.x - eye.position.x) * (pointer ? VERGENCE : 0);
+      const yaw = clampAbs(Math.atan2(ray.x, ray.z), EYE_MAX_YAW);
+      const pitch = clampEyePitch(Math.atan2(-ray.y, Math.hypot(ray.x, ray.z)));
+      eye.rotation.set(pitch, yaw, 0, "YXZ");
+    }
+
+    // The idle motion needs every frame; a reduced-motion pose only renders on change.
+    return !reducedMotion;
+  }
+
+  function frame(now: number) {
+    if (disposed) return;
+    const dt = Math.min(0.05, lastTime ? (now - lastTime) / 1000 : 0.016);
+    lastTime = now;
+    elapsed += dt;
+    const keepGoing = step(dt);
+    renderer.render(scene, camera);
+    if (visible && keepGoing) {
+      requestAnimationFrame(frame);
+    } else {
+      running = false;
+      lastTime = 0;
+    }
+  }
+
+  function requestFrame() {
+    if (running || disposed || !visible) return;
+    running = true;
+    requestAnimationFrame(frame);
+  }
+
+  // ---- input -------------------------------------------------------------
+  function onPointerMove(event: PointerEvent) {
+    if (event.pointerType === "touch") return;
+    pointer = { x: event.clientX, y: event.clientY };
+    requestFrame();
+  }
+
+  function onPointerLeave() {
+    pointer = null;
+    requestFrame();
+  }
+
+  const resizeObserver = new ResizeObserver(resize);
+  const visibilityObserver = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) requestFrame();
+  });
+
+  window.addEventListener("pointermove", onPointerMove, { passive: true });
+  document.documentElement.addEventListener("pointerleave", onPointerLeave);
+  window.addEventListener("scroll", readScroll, { passive: true });
+  resizeObserver.observe(stage);
+  if (desk) resizeObserver.observe(desk);
+  visibilityObserver.observe(stage);
+
+  // ---- model -------------------------------------------------------------
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  loader
+    .loadAsync(modelUrl)
+    .then((gltf) => {
+      if (disposed) return;
+      const model = gltf.scene;
+      model.traverse((child) => {
+        const mesh = child as Mesh;
+        if (mesh.isMesh) {
+          const material = mesh.material as MeshStandardMaterial;
+          // Lenses and the painted lid shadow are see-through.
+          // A thin frame only leaves broken scratches in the shadow map.
+          mesh.castShadow = !material.transparent && material.name !== "metal";
+          mesh.receiveShadow = !material.transparent;
+          // Bounds are measured in the resting pose; the figure is always in view.
+          mesh.frustumCulled = false;
+          if (material.name === "face" || material.name === "skin") {
+            // The source art runs warm; the page light is warm already.
+            material.color.setRGB(0.9, 0.96, 1);
+            softenSkin(material);
+          }
+          // The job title can land on the cord ends; keep it readable there.
+          if (material.name === "tips") material.color.setScalar(0.75);
+          for (const map of [material.map, material.normalMap]) {
+            if (map) map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+          }
+        }
+        if (child.name === "eyeRPivot" || child.name === "eyeLPivot") eyes.push(child);
+        if (child.name === "headJoint") head = child;
+      });
+      figure.add(model);
+      resize();
+      readScroll();
+      step(0);
+      renderer.render(scene, camera);
+      opts.onReady();
+      requestFrame();
+    })
+    .catch((error) => {
+      opts.onError(error);
+      dispose();
+    });
+
+  function dispose() {
+    disposed = true;
+    window.removeEventListener("pointermove", onPointerMove);
+    document.documentElement.removeEventListener("pointerleave", onPointerLeave);
+    window.removeEventListener("scroll", readScroll);
+    resizeObserver.disconnect();
+    visibilityObserver.disconnect();
+    renderer.dispose();
+  }
+
+  return { dispose };
+}

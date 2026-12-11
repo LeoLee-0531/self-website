@@ -2,43 +2,31 @@
 
 @theme {
   /* Colors from variables.scss */
-  --color-cyan-10: #042d2f;
-  --color-cyan-26: #117474;
-  --color-cyan-37: #16a7a0;
-  --color-cyan-48: #31c3b9;
-  --color-cyan-50: #2fd0c5;
-  --color-cyan-72: #72ffe8;
-  --color-cyan-80: #b8e0de;
-  --color-cyan-89: #cdf9f0;
-  --color-cyan-93: #dcfff9;
+  --color-stone-60: #94897b;
+  --color-stone-71: #b9ac9b;
 
-  --color-grey-97: #f2fdfa;
-  --color-grey-98: #fcfbf8;
-  --color-white: #ffffff;
-  --color-black: #000000;
-  --color-orange-50: #f59f0a;
-  
-  --color-cyan-50-20: rgba(47, 208, 197, 0.2);
-  --color-cyan-50-15: rgba(47, 208, 197, 0.15);
-  --color-cyan-50-10: rgba(47, 208, 197, 0.1);
-  --color-cyan-37-10: rgba(22, 167, 160, 0.1);
-  --color-cyan-37-5: rgba(22, 167, 160, 0.05);
+  --color-cream: #f5efe4;
+  --color-cream-muted: #d8d0c2;
+
+  --color-night: #171a17;
+  --color-night-panel: #20241f;
+  --color-night-tile: #262b25;
+  --color-night-tile-active: #343b33;
+
+  --color-apricot: #f0b98a;
 
   /* Semantic Color Mappings */
-  --color-primary: var(--color-cyan-37);
-  --color-primary-light: var(--color-cyan-50);
-  --color-secondary: var(--color-cyan-26);
-  --color-accent: var(--color-orange-50);
-  
-  --color-text-main: var(--color-cyan-10);
-  --color-text-muted: var(--color-cyan-26);
-  --color-text-invert: var(--color-white);
+  --color-accent: var(--color-apricot);
+
+  --color-text-main: var(--color-cream);
+  --color-text-muted: var(--color-cream-muted);
+  --color-text-invert: var(--color-night);
 
   /* Font Family Variables */
+  --font-display: "Young Serif", Georgia, serif;
   --font-outfit: "Outfit", sans-serif;
-  --font-borel: "Borel", sans-serif;
   --font-roboto: "Roboto", sans-serif;
-  --font-primary: "Outfit", "Borel", "Roboto", sans-serif;
+  --font-primary: "Outfit", "Roboto", sans-serif;
 
   /* Font Size Variables */
   --font-size-12: 0.75rem;
@@ -81,8 +69,8 @@
   font-family: var(--font-roboto);
 }
 
-@utility font-borel {
-  font-family: var(--font-borel);
+@utility font-display {
+  font-family: var(--font-display);
 }
 
 @utility font-primary {

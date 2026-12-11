@@ -1,303 +1,430 @@
 ---
-import { Code2, Terminal, Globe } from "@lucide/astro";
+import { ArrowUpRight } from "@lucide/astro";
 
 interface Props {
-  title?: string;
-  title2?: string;
-  tagline?: string;
+  greeting?: string;
+  name?: string;
+  role?: string;
+  workHref?: string;
+  modelSrc?: string;
 }
 
 const {
-  title = "Hi, I am",
-  title2 = "You-Cheng, Li",
-  tagline = "Full-Stack Developer",
+  greeting = "Hi, I am",
+  name = "You-Cheng, Li",
+  role = "Full-Stack Developer",
+  // Temporary destination until the site has its own projects section.
+  workHref = "https://github.com/leolee-0531",
+  modelSrc = "/models/avatar.glb",
 } = Astro.props;
+
+// Break the name only at spaces, never at the hyphen in "You-Cheng".
+const nameWords = name.split(" ");
 ---
 
-<section class="hero-section">
-  <!-- Background Decorations -->
-  <!-- <div class="bg-decoration bg-decoration-1"></div>
-  <div class="bg-decoration bg-decoration-2"></div>
-  <img class="bg-decoration bg-decoration-3" src="/assets/decorations/bg-triangle.svg" alt="Background Triangle" /> -->
-
-  <div class="hero-container">
-    <!-- Avatar Column -->
-    <div class="avatar-col">
-      <img src="/assets/Avatar.svg" alt="Leo - Full-Stack Developer" class="avatar-img" />
-
-      <div class="floating-icon icon-code">
-        <Code2 size={20} />
-      </div>
-
-      <div class="floating-icon icon-terminal">
-        <Terminal size={22} />
-      </div>
-
-      <div class="floating-icon icon-globe">
-        <Globe size={26} />
-      </div>
-
-      <div class="floating-dot dot-dark"></div>
-      <div class="floating-dot dot-orange"></div>
-    </div>
-
-    <!-- Text Column -->
-    <div class="text-col">
-      <header class="hero-header">
-        <h1 class="hero-title">
-          {title}<br />
-          <span class="highlight">{title2}</span>
-        </h1>
-        <p class="hero-tagline">{tagline}</p>
-      </header>
-
-      <!-- Social Links -->
-      <nav class="social-links">
-        <a href="https://github.com/leolee-0531" class="social-link" target="_blank" aria-label="GitHub">
-          <img src="/assets/icons/GitHub.svg" alt="GitHub" width="20" height="20" />
-        </a>
-        <a href="https://www.instagram.com/leolee0531" class="social-link" target="_blank" aria-label="Instagram">
-          <img src="/assets/icons/IG.svg" alt="Instagram" width="22" height="22" />
-        </a>
-        <a href="https://www.linkedin.com/in/you-cheng-li" class="social-link" target="_blank" aria-label="LinkedIn">
-          <img src="/assets/icons/Linkedin.svg" alt="LinkedIn" width="22" height="22" />
-        </a>
-      </nav>
+<div class="hero" data-hero>
+  <!-- The stage outlives the first screen: the figure moves into the section passed as the slot. -->
+  <div class="hero-track">
+    <div class="hero-stage" data-model={modelSrc} role="img" aria-label={`3D-style portrait of ${name}`}>
+      <img
+        class="hero-poster"
+        src="/assets/hero/figure-poster.webp"
+        alt=""
+        width="1400"
+        height="1788"
+        decoding="async"
+        fetchpriority="high"
+      />
+      <canvas class="hero-canvas" aria-hidden="true"></canvas>
     </div>
   </div>
-</section>
+
+  <section class="hero-screen">
+    <div class="hero-copy">
+      <h1 class="hero-title">
+        <span class="hero-greeting">{greeting}</span>
+        <span class="hero-name">
+          {nameWords.map((word, i) => (
+            <>
+              <span class="hero-name-word">{word}</span>
+              {i < nameWords.length - 1 && " "}
+            </>
+          ))}
+        </span>
+      </h1>
+      <p class="hero-role">{role}</p>
+
+      <div class="hero-actions">
+        <a class="hero-cta" href={workHref} target="_blank" rel="noopener">
+          View my work
+          <ArrowUpRight size={20} strokeWidth={2.25} aria-hidden="true" />
+        </a>
+
+        <nav class="social-links" aria-label="Social profiles">
+          <a href="https://github.com/leolee-0531" class="social-link" target="_blank" rel="noopener" aria-label="GitHub">
+            <img src="/assets/icons/GitHub.svg" alt="" width="20" height="20" />
+          </a>
+          <a href="https://www.instagram.com/leolee0531" class="social-link" target="_blank" rel="noopener" aria-label="Instagram">
+            <img src="/assets/icons/IG.svg" alt="" width="22" height="22" />
+          </a>
+          <a href="https://www.linkedin.com/in/you-cheng-li" class="social-link" target="_blank" rel="noopener" aria-label="LinkedIn">
+            <img src="/assets/icons/Linkedin.svg" alt="" width="22" height="22" />
+          </a>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <div class="hero-next">
+    <slot />
+  </div>
+</div>
 
 <style lang="scss">
-  .hero-section {
+  $ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  .hero {
     position: relative;
-    overflow: hidden;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem 1.5rem;
     font-family: $font-outfit;
+    color: $cream;
   }
 
-  // Background solid circles (no blur, match Figma)
-  .bg-decoration {
+  .hero-track {
     position: absolute;
+    inset: 0 0 auto;
+    height: 100svh;
+    min-height: 620px;
+  }
+
+  .hero-screen {
+    position: relative;
+    z-index: 1;
+    height: 100svh;
+    min-height: 620px;
     pointer-events: none;
-    z-index: 0;
+  }
 
-    &-1 {
-      border-radius: 9999px;
-      right: 40px;
-      top: 80px;
-      width: 256px;
-      height: 256px;
-      background-color: rgba($cyan-50, 0.2);
+  .hero-next {
+    position: relative;
+    z-index: 1;
+  }
+
+  // ---- 3D stage: one stone field that darkens into the next section ------
+
+  .hero-stage {
+    position: relative;
+    height: 100svh;
+    min-height: 620px;
+    overflow: hidden;
+    // Night falls over the stone while the figure moves into the next section.
+    background:
+      linear-gradient(rgba($night, var(--hero-dusk, 0)) 0 100%),
+      linear-gradient(to bottom, $stone-60, $stone-71);
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
     }
 
-    &-2 {
-      border-radius: 9999px;
-      left: 80px;
-      bottom: 128px;
-      width: 192px;
-      height: 192px;
-      background-color: rgba($cyan-37, 0.1);
+    &::before {
+      background: linear-gradient(
+        to bottom,
+        rgba($night, 0) 48%,
+        rgba($night, 0.07) 56%,
+        rgba($night, 0.22) 66%,
+        rgba($night, 0.42) 76%,
+        rgba($night, 0.66) 87%,
+        rgba($night, 0.9) 96%,
+        $night 100%
+      );
     }
 
-    &-3 {
-      right: 40px;
-      top: 240px;
+    // Grain sits over the figure too, so it belongs to the same surface.
+    &::after {
+      background: url("/assets/hero/grain.png");
+      opacity: 0.1;
+      mix-blend-mode: overlay;
     }
   }
 
-  .hero-container {
-    position: relative;
-    z-index: 10;
+  .hero-poster,
+  .hero-canvas {
+    position: absolute;
+    transition: opacity 0.7s $ease-out-expo;
+  }
+
+  // The copy has a fixed height, so the figure is sized against it: the
+  // greeting always lands on the hoodie just under the collar, never on the
+  // neck or the light cord tips.
+  .hero-poster {
+    --hero-height: max(100svh, 620px);
+    --figure-height: min(234vw, 2.2165 * var(--hero-height) - 743px);
+    top: calc(var(--hero-height) - 300px - 0.479 * var(--figure-height));
+    left: 50%;
+    width: auto;
+    height: var(--figure-height);
+    max-width: none;
+    transform: translateX(-50%);
+
+    @media (min-width: 641px) {
+      --figure-height: min(176vw, 2.2165 * var(--hero-height) - 743px);
+    }
+  }
+
+  .hero-canvas {
+    inset: 0;
     width: 100%;
-    max-width: 84rem;
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: center;
-    gap: 6rem;
-    align-items: center;
-    padding: 3rem 0;
+    height: 100%;
+    opacity: 0;
+  }
 
-    @media (min-width: 1024px) {
-      flex-direction: row;
-      gap: 8rem;
-      padding: 7rem 0;
+  .hero.is-3d {
+    .hero-canvas {
+      opacity: 1;
+    }
+
+    .hero-poster {
+      opacity: 0;
     }
   }
 
-  // Avatar column
-  .avatar-col {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: clamp(280px, 22vw, 480px);
-    height: clamp(280px, 22vw, 480px);
-    flex-shrink: 0;
-  }
+  // ---- copy: set across the figure's chest --------------------------------
 
-  .avatar-img {
-    width: 150%;
-    height: 150%;
-    object-fit: contain;
-  }
-
-  // Floating icons
-  .floating-icon {
+  .hero-copy {
     position: absolute;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 9999px;
-    color: $white;
-    z-index: 20;
-
-    &.icon-code {
-      left: -2rem;
-      top: 2rem;
-      width: 3.5rem;
-      height: 3.5rem;
-      background-color: $cyan-50;
-
-      @media (min-width: 1024px) {
-        left: -2rem;
-        top: 16px;
-      }
-    }
-
-    &.icon-terminal {
-      right: -3rem;
-      top: -1rem;
-      width: 3.5rem;
-      height: 3.5rem;
-      background-color: $orange-50;
-    }
-
-    &.icon-globe {
-      right: -2rem;
-      bottom: -5rem;
-      width: 4rem;
-      height: 4rem;
-      background-color: $cyan-89;
-      color: $cyan-26;
-    }
-  }
-
-  .floating-dot {
-    position: absolute;
-    border-radius: 9999px;
-    z-index: 20;
-
-    &.dot-dark {
-      left: -3rem;
-      bottom: -2.5rem;
-      width: 2.5rem;
-      height: 2.5rem;
-      background-color: $cyan-26;
-    }
-
-    &.dot-orange {
-      left: -3.5rem;
-      top: 45%;
-      width: 1rem;
-      height: 1rem;
-      background-color: $orange-50;
-    }
-  }
-
-  // Text column
-  .text-col {
+    inset: auto 0 0;
+    z-index: 2;
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    align-items: center;
+    padding: 13rem 1.5rem clamp(2rem, 6svh, 4rem);
     text-align: center;
+    // This shade travels with the text, so contrast holds at any height.
+    background: linear-gradient(
+      to bottom,
+      rgba($night, 0) 0,
+      rgba($night, 0.03) 3.5rem,
+      rgba($night, 0.1) 7rem,
+      rgba($night, 0.19) 10.5rem,
+      rgba($night, 0.24) 14rem,
+      rgba($night, 0.2) 75%,
+      rgba($night, 0) 100%
+    );
+    pointer-events: none;
 
-    @media (min-width: 1024px) {
-      text-align: left;
+    // On short screens the text starts above the stage's own shade and sits
+    // over the hands, so its shade has to do more.
+    @media (max-height: 720px) {
+      background: linear-gradient(
+        to bottom,
+        rgba($night, 0) 0,
+        rgba($night, 0.06) 3.5rem,
+        rgba($night, 0.24) 7rem,
+        rgba($night, 0.42) 10.5rem,
+        rgba($night, 0.46) 14rem,
+        rgba($night, 0.36) 75%,
+        rgba($night, 0) 100%
+      );
     }
-  }
 
-  .hero-header {
-    display: flex;
-    flex-direction: column;
+    a {
+      pointer-events: auto;
+    }
   }
 
   .hero-title {
-    font-family: $font-outfit;
-    font-weight: $font-weight-black;
-    color: $cyan-10;
-    font-size: clamp($font-size-48, 6vw, $font-size-96);
-    line-height: 1;
-    letter-spacing: -0.05em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
     margin: 0;
+  }
 
-    .highlight {
-      color: $cyan-37;
+  .hero-greeting,
+  .hero-role {
+    font-family: $font-outfit;
+    font-size: clamp($font-size-18, 1.5vw, 1.375rem);
+    font-weight: $font-weight-medium;
+  }
+
+  .hero-name {
+    font-family: $font-display;
+    font-size: clamp(3.5rem, 7.4vw, $font-size-96);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+
+    // Keeps the whole name on one line down to 320px.
+    @media (max-width: 640px) {
+      font-size: min(12.2vw, 3.5rem);
     }
   }
 
-  .hero-tagline {
-    font-family: $font-outfit;
-    font-weight: $font-weight-black;
-    color: $cyan-26;
-    font-size: clamp($font-size-16, 2.5vw, $font-size-48);
-    letter-spacing: -0.025em;
-    margin: 1rem 0 0;
+  .hero-name-word {
+    white-space: nowrap;
+  }
+
+  .hero-role {
+    margin: 0.9rem 0 0;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem 1.5rem;
+    margin-top: 1.5rem;
+
+    @media (max-width: 640px) {
+      flex-direction: column;
+    }
+  }
+
+  .hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.95rem 1.4rem 0.95rem 1.6rem;
+    border-radius: 8px;
+    background-color: $cream;
+    color: $night;
+    font-size: $font-size-18;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.25s $ease-out-expo;
+
+    :global(svg) {
+      transition: transform 0.35s $ease-out-expo;
+    }
+
+    &:hover {
+      background-color: $apricot;
+
+      :global(svg) {
+        transform: translate(2px, -2px);
+      }
+    }
   }
 
   .social-links {
     display: flex;
-    gap: 1rem;
-    justify-content: center;
-
-    @media (min-width: 1024px) {
-      justify-content: flex-start;
-    }
+    gap: 0.25rem;
   }
 
   .social-link {
-    width: 3rem;
-    height: 3rem;
-    background-color: $cyan-89;
-    color: $cyan-26;
-    border-radius: 20px;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 8px;
+  }
+
+  .hero-cta,
+  .social-link {
+    &:focus-visible {
+      outline: 3px solid $apricot;
+      outline-offset: 3px;
+    }
+  }
+
+  // The stage stays put while the figure moves behind the next section's card,
+  // then scrolls on with it. Only once the 3D figure is live, and never for
+  // reduced motion.
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .hero.is-3d {
+      .hero-track {
+        height: calc(max(100svh, 620px) + var(--hero-travel, 0px));
+      }
+
+      .hero-stage {
+        position: sticky;
+        top: 0;
+      }
+
+      .hero-copy:not(:focus-within) {
+        opacity: clamp(0, calc(1.15 - var(--hero-scroll, 0) * 6), 1);
+      }
+    }
   }
 </style>
 
 <script>
-  document.querySelectorAll<HTMLElement>('.social-link').forEach((link) => {
+  const hero = document.querySelector<HTMLElement>("[data-hero]");
+  const stage = hero?.querySelector<HTMLElement>(".hero-stage");
+  const poster = hero?.querySelector<HTMLElement>(".hero-poster");
+  const canvas = hero?.querySelector<HTMLCanvasElement>(".hero-canvas");
+
+  function supportsWebGL() {
+    try {
+      const probe = document.createElement("canvas");
+      return Boolean(probe.getContext("webgl2") || probe.getContext("webgl"));
+    } catch {
+      return false;
+    }
+  }
+
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+
+  if (hero && stage && poster && canvas && stage.dataset.model && supportsWebGL() && !connection?.saveData) {
+    // three.js loads only after the page is idle, so it never delays the first paint.
+    const start = async () => {
+      const { mountHeroFigure } = await import("../scripts/hero-figure");
+      mountHeroFigure({
+        stage,
+        poster,
+        canvas,
+        scrollRoot: hero,
+        desk: hero.querySelector<HTMLElement>("[data-hero-desk]"),
+        modelUrl: stage.dataset.model!,
+        reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        onReady: () => hero.classList.add("is-3d"),
+        onError: (error) => {
+          // The poster stays in place; the page is complete without the 3D figure.
+          if (import.meta.env.DEV) console.info("[hero] 3D figure unavailable:", error);
+        },
+      });
+    };
+
+    if ("requestIdleCallback" in window) {
+      requestIdleCallback(start, { timeout: 1500 });
+    } else {
+      setTimeout(start, 200);
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>(".social-link").forEach((link) => {
     let anim: Animation | null = null;
 
     function getCurrentY(): number {
       const t = getComputedStyle(link).transform;
-      return t === 'none' ? 0 : new DOMMatrix(t).m42;
+      return t === "none" ? 0 : new DOMMatrix(t).m42;
     }
 
-    link.addEventListener('mouseenter', () => {
+    link.addEventListener("mouseenter", () => {
       const fromY = getCurrentY(); // read BEFORE cancel clears fill
       anim?.cancel();
       const ratio = Math.abs((-8 - fromY) / 8);
       anim = link.animate(
-        [{ transform: `translateY(${fromY}px)` }, { transform: 'translateY(-8px)' }],
-        { duration: 200 * Math.max(ratio, 0.05), easing: 'ease-out', fill: 'forwards' }
+        [{ transform: `translateY(${fromY}px)` }, { transform: "translateY(-8px)" }],
+        { duration: 200 * Math.max(ratio, 0.05), easing: "ease-out", fill: "forwards" }
       );
     });
 
-    link.addEventListener('mouseleave', () => {
+    link.addEventListener("mouseleave", () => {
       const forward = anim;
       if (!forward) return;
       forward.finished
         .then(() => {
           const fromY = getCurrentY();
           anim = link.animate(
-            [{ transform: `translateY(${fromY}px)` }, { transform: 'translateY(0px)' }],
-            { duration: 200, easing: 'ease-out', fill: 'forwards' }
+            [{ transform: `translateY(${fromY}px)` }, { transform: "translateY(0px)" }],
+            { duration: 200, easing: "ease-out", fill: "forwards" }
           );
         })
         .catch(() => {}); // cancel() rejects finished → swallow AbortError

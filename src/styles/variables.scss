@@ -1,49 +1,36 @@
 // color
-$cyan-10: #042d2f;
-$cyan-26: #117474;
-$cyan-37: #16a7a0;
-$cyan-48: #31c3b9;
-$cyan-50: #2fd0c5;
-$cyan-72: #72ffe8;
-$cyan-80: #b8e0de;
-$cyan-89: #cdf9f0;
-$cyan-93: #dcfff9;
+// The hero is one stone-coloured field that darkens into night; cream is the
+// only type colour and apricot only marks interaction.
+$stone-60: #94897b;
+$stone-71: #b9ac9b;
 
-$grey-97: #f2fdfa;
-$grey-98: #fcfbf8;
-$white: #ffffff;
-$black: #000000;
+$cream: #f5efe4;
+$cream-muted: #d8d0c2;
 
-$orange-50: #f59f0a;
+$night: #171a17;
+$night-panel: #20241f;
+$night-tile: #262b25;
+$night-tile-active: #343b33;
+
+$apricot: #f0b98a;
 
 $error: #ef4444;
 $success: #22c55e;
 
-$bg-primary: $grey-97;
-$bg-surface: $white;
+$bg-primary: $night;
+$bg-surface: $night-panel;
 
-$text-main: $cyan-10;
-$text-muted: $cyan-26;
-$text-invert: $white;
+$text-main: $cream;
+$text-muted: $cream-muted;
+$text-invert: $night;
 
-$primary: $cyan-37;
-$primary-light: $cyan-50;
-$secondary: $cyan-26;
-
-$accent: $orange-50;
-
-// color with opacity
-$cyan-50-20: rgba(47, 208, 197, 0.2);
-$cyan-50-15: rgba(47, 208, 197, 0.15);
-$cyan-50-10: rgba(47, 208, 197, 0.1);
-$cyan-37-10: rgba(22, 167, 160, 0.1);
-$cyan-37-5: rgba(22, 167, 160, 0.05);
+$accent: $apricot;
 
 // fonts
+$font-display: "Young Serif", Georgia, serif;
 $font-outfit: "Outfit", sans-serif;
-$font-borel: "Borel", sans-serif;
 $font-roboto: "Roboto", sans-serif;
-$font-primary: "Outfit", "Borel", "Roboto", sans-serif;
+$font-primary: "Outfit", "Roboto", sans-serif;
 
 // font sizes
 $font-size-12: 0.75rem;
