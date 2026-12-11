@@ -1,0 +1,84 @@
+---
+// Covers the page until the Hero's 3D figure is ready. Layout.astro sets
+// "is-loading" on <html> and HeroSection.astro takes it away. Without
+// JavaScript the class is never there, so neither is this screen.
+import { useLocale } from "../i18n";
+
+const { t } = useLocale(Astro.currentLocale);
+---
+
+<div class="loading-screen" role="status">
+  <div class="loading-content">
+    {t({ en: "Loading", zh: "載入中" })}
+    <div class="loading-track"><div class="loading-bar"></div></div>
+  </div>
+</div>
+
+<style lang="scss">
+  .loading-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background-color: $night;
+    color: $cream-muted;
+    font-family: $font-outfit;
+    font-size: $font-size-18;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.4s linear,
+      visibility 0s 0.4s;
+  }
+
+  .loading-content {
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    opacity: 0; // gone at once, so it never lies over the face
+  }
+
+  .loading-track {
+    width: 10rem;
+    height: 2px;
+    background-color: $night-tile-active;
+  }
+
+  .loading-bar {
+    height: 100%;
+    background-color: $cream;
+    transform: scaleX(var(--loaded, 0));
+    transform-origin: left;
+    transition: transform 0.2s linear;
+  }
+
+  :global(.is-loading) {
+    // No scrolling behind the screen, and no shift when the scrollbar returns.
+    overflow: hidden;
+    scrollbar-gutter: stable;
+
+    .loading-screen {
+      opacity: 1;
+      visibility: visible;
+      transition: none;
+    }
+
+    // A visit from the cache is over before the words would be readable.
+    .loading-content {
+      opacity: 1;
+      animation: loading-content 0.2s 0.25s linear backwards;
+    }
+
+    // Out of reach for the Tab key and screen readers too.
+    :global(body > :not(.loading-screen)) {
+      visibility: hidden;
+    }
+  }
+
+  @keyframes loading-content {
+    from {
+      opacity: 0;
+    }
+  }
+</style>

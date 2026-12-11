@@ -35,7 +35,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
  * Where the figure sits inside the poster image, as fractions of the poster's
  * height. The poster is a render of this same model, and the opening camera is
  * solved from the poster's box, so CSS alone decides the composition and the
- * crossfade does not jump.
+ * swap does not jump.
  */
 const POSTER_FIGURE = { top: 0.028, height: 0.6993 };
 
@@ -65,12 +65,11 @@ const BREATH_REST = 0.5;
 // Middle of a cord end, mirrored for the other one. A few of its triangles sit
 // in the model's skin meshes, so it moves as one piece wherever they are.
 const CORD_END = new Vector3(0.057, 0.222, 0.197);
-// The figure holds the poster's pose while it fades in over it (0.3s in the
-// Hero's CSS), then starts to follow the pointer gradually. In seconds.
-const WAKE_DELAY = 0.35;
-const WAKE_TIME = 1.2;
-// Seconds for the drift to grow from the still pose.
-const IDLE_EASE_IN = 3;
+// The figure is alive from its first frame, and takes this long to follow the
+// pointer at full speed, so the head never snaps. In seconds.
+const WAKE_TIME = 0.6;
+// Seconds for the drift to grow from the opening pose.
+const IDLE_EASE_IN = 1.5;
 
 // Looking at the pointer: the eyes aim at it exactly, the head takes a share of
 // the turn plus whatever the eyes cannot reach.
@@ -108,6 +107,8 @@ export type HeroFigureOptions = {
   /** Card in the next section that the figure moves behind, if there is one. */
   desk: HTMLElement | null;
   reducedMotion: boolean;
+  /** How many bytes of the model have arrived. */
+  onProgress: (bytes: number) => void;
   onReady: () => void;
   onError: (error: unknown) => void;
 };
@@ -374,7 +375,7 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
 
   /**
    * Advances the pose; returns whether another frame is needed. The opening
-   * frame takes the resting pose at once, so it matches the poster it replaces.
+   * frame takes the resting pose at once, so it matches the poster.
    */
   function step(dt: number, opening = false) {
     const k = easeInOut(scroll);
@@ -384,12 +385,12 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
 
     const idle = reducedMotion ? 0 : easeInOut(clamp01(elapsed / IDLE_EASE_IN));
     const sway = idle * Math.sin(elapsed * 0.55) * IDLE_YAW;
-    const wake = easeInOut(clamp01((elapsed - WAKE_DELAY) / WAKE_TIME));
+    const wake = easeInOut(clamp01(elapsed / WAKE_TIME));
     const follow = pointer !== null && !reducedMotion && !opening;
     const settle = (current: number, target: number, lambda: number) =>
       reducedMotion || opening ? target : damp(current, target, lambda * wake, dt);
 
-    breath.value = reducedMotion ? 0 : breathAt(elapsed - WAKE_DELAY);
+    breath.value = reducedMotion ? 0 : breathAt(elapsed);
     pose.body = settle(pose.body, DESK_BODY_YAW * k, 5);
     figure.rotation.y = pose.body;
     figure.updateMatrixWorld();
@@ -497,7 +498,7 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   loader
-    .loadAsync(modelUrl)
+    .loadAsync(modelUrl, (event) => opts.onProgress(event.loaded))
     .then((gltf) => {
       if (disposed) return;
       const model = gltf.scene;
@@ -531,8 +532,6 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
       readScroll();
       step(0, true);
       renderer.render(scene, camera);
-      // Reloaded further down the page: the poster's place is not the figure's.
-      if (scroll > 0) poster.style.transition = "none";
       opts.onReady();
       requestFrame();
     })

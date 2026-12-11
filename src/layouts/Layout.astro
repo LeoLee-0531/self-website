@@ -3,6 +3,7 @@ import { Font } from "astro:assets";
 import { introduction } from "../data/about";
 import { languages, useLocale } from "../i18n";
 import avatarUrl from "../assets/models/avatar.glb?url";
+import LoadingScreen from "../components/LoadingScreen.astro";
 import "../styles/global.css";
 
 const { t, language } = useLocale(Astro.currentLocale);
@@ -15,16 +16,20 @@ const title = "You-Cheng Li (Leo)";
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
-		{/* The Hero's 3D model is the largest file. Asked for this early it arrives
-		    together with three.js instead of seconds after it. Not for data saver,
-		    where the Hero keeps its still picture. */}
+		{/* The page stays behind LoadingScreen.astro until the Hero's 3D model is ready,
+		    or for 15 seconds at most. The model is the largest file: asked for this
+		    early it arrives together with three.js instead of seconds after it. Not
+		    for data saver, where the Hero shows a still picture. */}
 		<script is:inline define:vars={{ avatarUrl }}>
 			if (!navigator.connection?.saveData) {
+				const root = document.documentElement;
+				root.classList.add("is-loading");
+				setTimeout(() => root.classList.remove("is-loading"), 15000);
+
 				const link = document.createElement("link");
 				link.rel = "preload";
 				link.as = "fetch";
 				link.crossOrigin = "anonymous";
-				link.fetchPriority = "low"; // the words and the still picture come first
 				link.href = avatarUrl;
 				document.head.append(link);
 			}
@@ -53,6 +58,7 @@ const title = "You-Cheng Li (Leo)";
 		}
 	</head>
 	<body>
+		<LoadingScreen />
 		<slot />
 
 		<script>

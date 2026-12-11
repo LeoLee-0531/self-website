@@ -1,4 +1,5 @@
 ---
+import { statSync } from "node:fs";
 import { ArrowDown } from "@lucide/astro";
 import { name as ownName } from "../data/about";
 import { profiles } from "../data/contact";
@@ -25,21 +26,16 @@ const {
 
 // Break the name only at spaces, never at the hyphen in "You-Cheng".
 const nameWords = name.split(" ");
+
+// The host does not send the size, and the loading bar needs it.
+const modelSize = statSync("src/assets/models/avatar.glb").size;
 ---
 
 <div class="hero" data-hero>
   <!-- The stage outlives the first screen: the figure moves into the section passed as the slot. -->
   <div class="hero-track">
-    <div class="hero-stage" data-model={modelSrc} role="img" aria-label={t({ en: `3D-style portrait of ${name}`, zh: `${name} 的 3D 風格肖像` })}>
-      <img
-        class="hero-poster"
-        src="/assets/hero/figure-poster.webp"
-        alt=""
-        width="1400"
-        height="1788"
-        decoding="async"
-        fetchpriority="high"
-      />
+    <div class="hero-stage" data-model={modelSrc} data-model-size={modelSize} role="img" aria-label={t({ en: `3D-style portrait of ${name}`, zh: `${name} 的 3D 風格肖像` })}>
+      <div class="hero-poster"></div>
       <canvas class="hero-canvas" aria-hidden="true"></canvas>
     </div>
   </div>
@@ -181,6 +177,7 @@ const nameWords = name.split(" ");
     width: auto;
     height: var(--figure-height);
     max-width: none;
+    aspect-ratio: 1400 / 1788;
     transform: translateX(-50%);
 
     @media (min-width: 641px) {
@@ -193,21 +190,12 @@ const nameWords = name.split(" ");
     inset: 0;
     width: 100%;
     height: 100%;
-    opacity: 0;
-    transition: opacity 0.3s linear;
   }
 
-  .hero.is-3d {
-    .hero-canvas {
-      opacity: 1;
-    }
-
-    // The still stays solid underneath until the 3D figure covers it. Fading
-    // both at once would let the background flash through the face.
-    .hero-poster {
-      opacity: 0;
-      transition: opacity 0s 0.3s;
-    }
+  // Only when the page shows without the 3D figure: no WebGL, data saver, no
+  // JavaScript, or a model that fails or takes too long.
+  :global(html:not(.is-loading)) .hero:not(.is-3d) .hero-poster {
+    background: url("/assets/hero/figure-poster.webp") center / 100% 100%;
   }
 
   // ---- copy: set across the figure's chest --------------------------------
@@ -413,7 +401,7 @@ const nameWords = name.split(" ");
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    // CSS alone, so the words never wait for a script. The whole sequence ends
+    // The whole sequence ends
     // within 1.5 seconds, the name is readable after about half a second.
     .rise {
       animation: hero-rise 0.9s $ease-out-expo backwards;
@@ -461,6 +449,11 @@ const nameWords = name.split(" ");
     }
   }
 
+  // The words come in once the loading screen is gone.
+  :global(.is-loading) :is(.rise, .hero-cta, .social-link) {
+    animation-play-state: paused;
+  }
+
   @keyframes hero-rise {
     from {
       transform: translateY(130%);
@@ -496,6 +489,9 @@ const nameWords = name.split(" ");
 </style>
 
 <script>
+  // Imported here and not on demand, so it downloads next to the model.
+  import { mountHeroFigure } from "../scripts/hero-figure";
+
   const hero = document.querySelector<HTMLElement>("[data-hero]");
   const stage = hero?.querySelector<HTMLElement>(".hero-stage");
   const poster = hero?.querySelector<HTMLElement>(".hero-poster");
@@ -512,27 +508,32 @@ const nameWords = name.split(" ");
 
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
 
-  if (hero && stage && poster && canvas && stage.dataset.model && supportsWebGL() && !connection?.saveData) {
-    // The model is already on its way (see the head in Layout.astro), so three.js
-    // must not wait either: until both are here, the figure is a still picture.
-    const start = async () => {
-      const { mountHeroFigure } = await import("../scripts/hero-figure");
-      mountHeroFigure({
-        stage,
-        poster,
-        canvas,
-        scrollRoot: hero,
-        desk: hero.querySelector<HTMLElement>("[data-hero-desk]"),
-        modelUrl: stage.dataset.model!,
-        reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        onReady: () => hero.classList.add("is-3d"),
-        onError: (error) => {
-          // The poster stays in place; the page is complete without the 3D figure.
-          if (import.meta.env.DEV) console.info("[hero] 3D figure unavailable:", error);
-        },
-      });
-    };
+  // Ends the loading screen; see LoadingScreen.astro.
+  const root = document.documentElement;
+  const reveal = () => root.classList.remove("is-loading");
 
-    start();
+  if (hero && stage && poster && canvas && stage.dataset.model && supportsWebGL() && !connection?.saveData) {
+    const size = Number(stage.dataset.modelSize);
+    mountHeroFigure({
+      stage,
+      poster,
+      canvas,
+      scrollRoot: hero,
+      desk: hero.querySelector<HTMLElement>("[data-hero-desk]"),
+      modelUrl: stage.dataset.model!,
+      reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      onProgress: (bytes) => root.style.setProperty("--loaded", Math.min(bytes / size, 1).toFixed(3)),
+      onReady: () => {
+        hero.classList.add("is-3d");
+        reveal();
+      },
+      onError: (error) => {
+        // The page is complete without the 3D figure.
+        reveal();
+        if (import.meta.env.DEV) console.info("[hero] 3D figure unavailable:", error);
+      },
+    });
+  } else {
+    reveal();
   }
 </script>
