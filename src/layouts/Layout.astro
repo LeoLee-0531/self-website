@@ -30,6 +30,8 @@ const title = "You-Cheng Li (Leo)";
 		<script>
 			import "../scripts/clean-url";
 			import "../scripts/section-stops";
+
+			if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) import("../scripts/section-reveals");
 		</script>
 
 		<style lang="scss">
