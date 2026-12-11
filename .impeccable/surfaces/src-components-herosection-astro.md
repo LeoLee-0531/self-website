@@ -13,7 +13,7 @@ Audience and job: recruiters and hiring managers skimming in seconds; identity a
 
 Constraints: use the approved stone-to-night world recorded in PRODUCT.md; avatar SVG retired; content and links must work without WebGL; honour prefers-reduced-motion.
 
-Built: the bust model is live; the poster is a render of the same model and shares its camera, so regenerate the poster whenever the model, lights or `POSTER_FIGURE` change.
+Built: the bust model is live; the poster is a render of the same model and shares its camera, so regenerate the poster whenever the model, lights or `POSTER_FIGURE` change. The owner wants a plain loading screen and nothing of the Hero visible before the 3D figure is ready (`LoadingScreen.astro`); the poster is only the fallback without 3D.
 
 ## Direction contract
 
