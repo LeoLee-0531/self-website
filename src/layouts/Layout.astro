@@ -1,6 +1,9 @@
 ---
 import { Font } from "astro:assets";
+import { introduction } from "../data/about";
 import "../styles/global.css";
+
+const title = "You-Cheng Li (Leo)";
 ---
 
 <!DOCTYPE html>
@@ -8,11 +11,16 @@ import "../styles/global.css";
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
+		<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+		<link rel="icon" type="image/png" href="/favicon.png" sizes="96x96" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta name="theme-color" content="#94897b" />
 		<meta name="generator" content={Astro.generator} />
-		<title>Leo's Website</title>
+		<title>{title}</title>
+		<meta name="description" content={introduction} />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={introduction} />
 		<Font cssVariable="--webfont-outfit" preload />
 		<Font cssVariable="--webfont-young-serif" preload />
 	</head>
