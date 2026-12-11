@@ -1,4 +1,6 @@
 ---
+import SectionHeader from "./SectionHeader.astro";
+
 interface Props {
   className?: string;
 }
@@ -249,18 +251,11 @@ const skillMapMobile = new Map(
 
 <section class={`tech-stack ${className}`}>
   <div class="content-wrapper">
-    <header class="section-header">
-      <div class="badge-wrapper">
-        <span class="badge">Tech Stack</span>
-      </div>
-      <h2 class="title">
-        Tools of the <br />
-        Trade
-      </h2>
-      <p class="description">
-        The technologies I use to build robust, scalable systems.
-      </p>
-    </header>
+    <SectionHeader
+      badge="Tech Stack"
+      title={["Tools of the", "Trade"]}
+      description="The technologies I use to build robust, scalable systems."
+    />
 
     <div class="grid-container" data-hero-desk>
       <div class="iso-wrapper">
@@ -376,41 +371,6 @@ const skillMapMobile = new Map(
     max-width: 1440px;
     margin: 0 auto;
     padding: 0 4rem;
-  }
-
-  // Header
-  .section-header {
-    margin-bottom: 60px;
-    max-width: 672px;
-
-    .badge-wrapper {
-      margin-bottom: 1rem;
-    }
-
-    .badge {
-      color: $cream-muted;
-      font-family: $font-outfit;
-      font-weight: $font-weight-medium;
-      font-size: $font-size-14;
-    }
-
-    .title {
-      font-family: $font-display;
-      font-weight: 400;
-      font-size: $font-size-48;
-      line-height: 1.08;
-      color: $cream;
-      letter-spacing: -0.02em;
-      margin-bottom: 1.5rem;
-      text-transform: none;
-    }
-
-    .description {
-      font-weight: $font-weight-medium;
-      font-size: $font-size-20;
-      color: $cream-muted;
-      line-height: $line-height-32;
-    }
   }
 
   // Isometric card
@@ -552,9 +512,6 @@ const skillMapMobile = new Map(
   @media (max-width: 1024px) {
     .content-wrapper {
       padding: 0 2rem;
-    }
-    .section-header .title {
-      font-size: $font-size-36;
     }
     .iso-wrapper {
       --iso-scale: 0.9;
