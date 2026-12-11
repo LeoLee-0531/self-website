@@ -1,4 +1,5 @@
 ---
+import { Font } from "astro:assets";
 import "../styles/global.css";
 ---
 
@@ -12,10 +13,8 @@ import "../styles/global.css";
 		<meta name="theme-color" content="#94897b" />
 		<meta name="generator" content={Astro.generator} />
 		<title>Leo's Website</title>
-		<!-- Google Fonts -->
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&family=Young+Serif&display=swap" rel="stylesheet">
+		<Font cssVariable="--webfont-outfit" preload />
+		<Font cssVariable="--webfont-young-serif" preload />
 	</head>
 	<body>
 		<slot />
