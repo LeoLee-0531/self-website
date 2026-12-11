@@ -18,7 +18,7 @@ The owner said on 2026-12-11 that the site is first of all an introduction to th
 
 ## Positioning
 
-The site itself is evidence of the owner's craft: a full-stack developer who also cares about front-end detail, design and interaction. Its distinctive asset is a stylised 3D bust of the owner (animated-film look, centre-parted wavy black hair, thin rounded-hexagon metal glasses, full lips, green hoodie with apricot cord tips), rendered in real time from `public/models/avatar.glb`; `public/assets/hero/figure-poster.webp` is a still of the same model.
+The site itself is evidence of the owner's craft: a full-stack developer who also cares about front-end detail, design and interaction. Its distinctive asset is a stylised 3D bust of the owner (animated-film look, centre-parted wavy black hair, thin rounded-hexagon metal glasses, full lips, green hoodie with apricot cord tips), rendered in real time from `src/assets/models/avatar.glb`; `public/assets/hero/figure-poster.webp` is a still of the same model.
 
 ## Operating Context
 
@@ -35,7 +35,7 @@ The site itself is evidence of the owner's craft: a full-stack developer who als
 ## Brand Commitments
 
 - Name as displayed: "You-Cheng, Li"; role line "Full-Stack Developer".
-- The character is the owner's likeness and identity mark. The Hero runs a real-time 3D chest-up bust of it (`public/models/avatar.glb`), with film-style skin, hair and fabric, separate eyes that follow the cursor, and metal glasses. Face approved by the owner on 2026-12-11.
+- The character is the owner's likeness and identity mark. The Hero runs a real-time 3D chest-up bust of it (`src/assets/models/avatar.glb`), with film-style skin, hair and fabric, separate eyes that follow the cursor, and metal glasses. Face approved by the owner on 2026-12-11.
 - Visual direction approved by the owner on 2026-12-10, replacing the light cyan theme: a warm stone field (`#94897b` to `#b9ac9b`) with light grain that darkens into near-black (`#171a17`), cream type (`#f5efe4`), and apricot (`#f0b98a`) for interaction only. Names and headings in Young Serif, everything else in Outfit.
 - The owner wants a composed, refined first impression and rejects layouts that look AI-generated, cold or too plain. Their reference for atmosphere is https://about.senbuzy.com/ (centred character, type across the chest, descent into dark). Take its principles, not its stickers, lettering or colours.
 

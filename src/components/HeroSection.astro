@@ -3,6 +3,7 @@ import { ArrowDown } from "@lucide/astro";
 import { name as ownName } from "../data/about";
 import { profiles } from "../data/contact";
 import { useLocale } from "../i18n";
+import avatarUrl from "../assets/models/avatar.glb?url";
 
 interface Props {
   greeting?: string;
@@ -19,7 +20,7 @@ const {
   name = ownName,
   role = t({ en: "Full-Stack Developer", zh: "全端工程師" }),
   workHref = "#projects",
-  modelSrc = "/models/avatar.glb",
+  modelSrc = avatarUrl,
 } = Astro.props;
 
 // Break the name only at spaces, never at the hyphen in "You-Cheng".
@@ -512,7 +513,8 @@ const nameWords = name.split(" ");
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
 
   if (hero && stage && poster && canvas && stage.dataset.model && supportsWebGL() && !connection?.saveData) {
-    // three.js loads only after the page is idle, so it never delays the first paint.
+    // The model is already on its way (see the head in Layout.astro), so three.js
+    // must not wait either: until both are here, the figure is a still picture.
     const start = async () => {
       const { mountHeroFigure } = await import("../scripts/hero-figure");
       mountHeroFigure({
@@ -531,10 +533,6 @@ const nameWords = name.split(" ");
       });
     };
 
-    if ("requestIdleCallback" in window) {
-      requestIdleCallback(start, { timeout: 1500 });
-    } else {
-      setTimeout(start, 200);
-    }
+    start();
   }
 </script>
