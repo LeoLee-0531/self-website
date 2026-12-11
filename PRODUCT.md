@@ -28,7 +28,7 @@ The site itself is evidence of the owner's craft: a full-stack developer who als
 ## Capabilities and Constraints
 
 - Static Astro site (`astro` 6, Tailwind 4, Sass), deployed as a static build.
-- Current sections: Hero, then Tech Stack (skill icons from Simple Icons), then About (introduction and education in `src/data/about.ts`), then Projects (`src/data/projects.ts`: Medical Learning System is the one finished project and leads; the other three are unfinished, so they are listed as prototypes and experiments without repository links), then Experience (`src/data/experience.ts`, text supplied by the owner in the Figma design), then a footer that thanks visitors and invites them to say hello (links and the pending contact email live in `src/data/contact.ts`).
+- Current sections: Hero, then Tech Stack (skill icons from Simple Icons), then About (introduction and education in `src/data/about.ts`), then Projects (`src/data/projects.ts`: Medical Learning System is the one finished project and leads, beside an isometric wall of its desktop screens made with sample data, without the client's name or logo; the other three are unfinished, so they are listed as prototypes and experiments without repository links), then Experience (`src/data/experience.ts`, text supplied by the owner in the Figma design), then a footer that thanks visitors and invites them to say hello (links and the pending contact email live in `src/data/contact.ts`).
 - Site language is currently English (`<html lang="en">`).
 - Undecided: deploy target, and whether a Chinese version is needed.
 
@@ -43,7 +43,6 @@ The site itself is evidence of the owner's craft: a full-stack developer who als
 
 The owner confirmed these exist, but none are in the repository yet (paths to be added when provided):
 
-- a screenshot of Medical Learning System, if its screens may be shown;
 - work history (companies, titles, years) that can be published;
 - a résumé PDF for download;
 - a public contact email (on 2026-12-11 the owner asked to keep it off the site for now, because it may change).

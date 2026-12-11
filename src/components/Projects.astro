@@ -15,30 +15,31 @@ import { allProjectsHref, experiments, featured } from "../data/projects";
   </div>
 
   <div class="project-grid">
-    <article class="band featured">
-      <div class="content-wrapper columns">
-        <div>
-          <p class="category">{featured.category}</p>
-          <h3 class="featured-title">
-            {featured.href ? (
-              <a href={featured.href} target="_blank" rel="noopener">{featured.title}</a>
-            ) : (
-              featured.title
-            )}
-          </h3>
-        </div>
+    <article class="featured">
+      <div class="featured-text">
+        <p class="category">{featured.category}</p>
+        <h3 class="featured-title">
+          {featured.href ? (
+            <a href={featured.href} target="_blank" rel="noopener">{featured.title}</a>
+          ) : (
+            featured.title
+          )}
+        </h3>
         <p class="featured-summary">{featured.summary}</p>
-        {featured.image && (
-          <div class="featured-media">
-            <Image
-              src={featured.image}
-              alt={featured.imageAlt ?? ""}
-              widths={[480, 960, 1312, 2624]}
-              sizes="(max-width: 1440px) 100vw, 1312px"
-            />
-          </div>
-        )}
+        <ul class="stack" aria-label="Tech stack">
+          {featured.stack.map((tool) => <li>{tool}</li>)}
+        </ul>
       </div>
+      <Image
+        class="featured-media"
+        src={featured.image}
+        alt={featured.imageAlt}
+        widths={[960, 1440, 1920, 2880]}
+        sizes="(max-width: 640px) 200vw, (max-width: 1024px) 100vw, 76vw"
+        quality={80}
+        loading="eager"
+        fetchpriority="low"
+      />
     </article>
 
     <div class="band">
@@ -57,6 +58,9 @@ import { allProjectsHref, experiments, featured } from "../data/projects";
                 </h4>
                 <p class="stage">{item.stage}</p>
                 <p class="experiment-summary">{item.summary}</p>
+                <ul class="stack" aria-label="Tech stack">
+                  {item.stack.map((tool) => <li>{tool}</li>)}
+                </ul>
               </li>
             ))}
           </ul>
@@ -127,12 +131,24 @@ import { allProjectsHref, experiments, featured } from "../data/projects";
 
   // ---- featured ------------------------------------------------------------
 
+  // Text on the page's left edge, screenshots out to the window's right edge.
   .featured {
-    padding: 5rem 0;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    border-top: 1px solid $night-line;
     background-color: $night-panel;
 
-    @media (max-width: 640px) {
-      padding: 3.5rem 0;
+    @media (max-width: 1024px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .featured-text {
+    align-self: center;
+    padding: 5rem 1rem 5rem max(4rem, calc((100vw - 1440px) / 2 + 4rem));
+
+    @media (max-width: 1024px) {
+      padding: 4rem 2rem 1.5rem;
     }
   }
 
@@ -159,36 +175,47 @@ import { allProjectsHref, experiments, featured } from "../data/projects";
     }
   }
 
-  // Starts level with the title, below the small label beside it.
   .featured-summary {
     max-width: 32em;
-    margin: 0;
-    padding-top: 1.875rem;
+    margin: 1.5rem 0 0;
     color: $cream;
-    font-size: $font-size-24;
-    line-height: 1.5;
+    font-size: $font-size-20;
+    line-height: 1.6;
     text-wrap: pretty;
+  }
+
+  // Fades in from the text: beside it, or below it on narrow screens.
+  .featured-media {
+    display: block;
+    width: 100%;
+    height: 40rem;
+    object-fit: cover;
+    mask-image: linear-gradient(to right, transparent, #000 38%);
 
     @media (max-width: 1024px) {
-      padding-top: 0;
-    }
-
-    @media (max-width: 640px) {
-      font-size: $font-size-20;
-      line-height: 1.6;
+      height: clamp(24rem, 60vw, 38rem);
+      mask-image: linear-gradient(to bottom, transparent, #000 40%);
     }
   }
 
-  .featured-media {
-    grid-column: 1 / -1;
-    border-radius: 12px;
-    overflow: hidden;
-    background-color: $night-tile;
+  // ---- tech stack ----------------------------------------------------------
 
-    img {
-      display: block;
-      width: 100%;
-      height: auto;
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      padding: 0.25rem 0.75rem;
+      border-radius: 8px;
+      background-color: $night-tile-active;
+      color: $cream-muted;
+      font-size: $font-size-14;
+      line-height: $line-height-20;
+      white-space: nowrap;
     }
   }
 
@@ -208,7 +235,7 @@ import { allProjectsHref, experiments, featured } from "../data/projects";
     padding: 0;
     list-style: none;
 
-    li {
+    > li {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: baseline;
@@ -246,6 +273,11 @@ import { allProjectsHref, experiments, featured } from "../data/projects";
       grid-column: 1;
       margin-top: 0.25rem;
     }
+  }
+
+  .experiments .stack {
+    grid-column: 1 / -1;
+    margin-top: 1rem;
   }
 
   .experiment-summary {
