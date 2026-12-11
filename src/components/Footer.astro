@@ -1,0 +1,284 @@
+---
+import { ArrowUp, ArrowUpRight, Mail } from "@lucide/astro";
+import { email, profiles } from "../data/contact";
+
+const name = "You-Cheng, Li";
+
+const sections = [
+  { label: "Projects", href: "#projects" },
+  { label: "Tech Stack", href: "#tech-stack" },
+  { label: "Experience", href: "#experience" },
+];
+
+const elsewhere = [
+  { label: "LinkedIn", href: profiles.linkedin },
+  { label: "GitHub", href: profiles.github },
+  { label: "Instagram", href: profiles.instagram },
+];
+---
+
+<footer class="footer" id="contact">
+  <div class="content-wrapper">
+    <div class="invite">
+      <h2 class="title">Thanks for stopping by.</h2>
+      <p class="description">Have a question or an idea to share? I’d love to hear from you.</p>
+      {
+        email ? (
+          <a class="contact" href={`mailto:${email}`}>
+            Say hello
+            <Mail size={20} strokeWidth={2.25} aria-hidden="true" />
+          </a>
+        ) : (
+          <a class="contact" href={profiles.linkedin} target="_blank" rel="noopener">
+            Say hello on LinkedIn
+            <ArrowUpRight size={20} strokeWidth={2.25} aria-hidden="true" />
+          </a>
+        )
+      }
+    </div>
+
+    <nav class="links" aria-label="Footer">
+      <div>
+        <h3 class="links-title">On this page</h3>
+        <ul>
+          {sections.map(({ label, href }) => (
+            <li><a href={href}>{label}</a></li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h3 class="links-title">Elsewhere</h3>
+        <ul>
+          {elsewhere.map(({ label, href }) => (
+            <li><a href={href} target="_blank" rel="noopener">{label}</a></li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+
+    <div class="closing">
+      <p>© {new Date().getFullYear()} {name}</p>
+      <a href="#top">
+        Back to top
+        <ArrowUp size={16} strokeWidth={2.25} aria-hidden="true" />
+      </a>
+    </div>
+  </div>
+
+  <div class="wordmark" aria-hidden="true"><span>{name.replace(",", "")}</span></div>
+</footer>
+
+<style lang="scss">
+  $ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  .footer {
+    --gutter: 4rem;
+    container-type: inline-size;
+    border-top: 1px solid $night-line;
+    font-family: $font-outfit;
+
+    @media (max-width: 1024px) {
+      --gutter: 2rem;
+    }
+  }
+
+  .content-wrapper {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5rem 4rem;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 7rem var(--gutter) 0;
+
+    @media (max-width: 1024px) {
+      gap: 4rem 3rem;
+      padding-top: 5rem;
+    }
+
+    @media (max-width: 768px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  // ---- invitation ----------------------------------------------------------
+
+  .title {
+    max-width: 15em;
+    margin: 0;
+    color: $cream;
+    font-family: $font-display;
+    font-size: $font-size-48;
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+
+    @media (max-width: 1024px) {
+      font-size: $font-size-36;
+    }
+  }
+
+  .description {
+    margin: 1.5rem 0 0;
+    color: $cream-muted;
+    font-size: $font-size-20;
+    font-weight: $font-weight-medium;
+    line-height: $line-height-32;
+    text-wrap: pretty;
+  }
+
+  .contact {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 2.5rem;
+    padding: 0.95rem 1.4rem 0.95rem 1.6rem;
+    border-radius: 8px;
+    background-color: $cream;
+    color: $night;
+    font-size: $font-size-18;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.25s $ease-out-expo;
+
+    @media (max-width: 360px) {
+      padding-inline: 1.25rem;
+      font-size: $font-size-16;
+    }
+
+    :global(svg) {
+      flex: none;
+      transition: transform 0.35s $ease-out-expo;
+    }
+
+    &:hover {
+      background-color: $apricot;
+
+      :global(svg) {
+        transform: translate(2px, -2px);
+      }
+    }
+  }
+
+  // ---- links ---------------------------------------------------------------
+
+  .links {
+    display: flex;
+    gap: 5rem;
+
+    ul {
+      display: grid;
+      margin: 0.75rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    @media (max-width: 1024px) {
+      gap: 3.5rem;
+    }
+  }
+
+  .links-title {
+    margin: 0;
+    color: $stone-71;
+    font-family: $font-outfit;
+    font-size: $font-size-14;
+    font-weight: $font-weight-medium;
+    line-height: $line-height-20;
+  }
+
+  .links a,
+  .closing a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0;
+    color: $cream;
+    text-decoration: none;
+    transition: color 0.25s $ease-out-expo;
+
+    &:hover {
+      color: $apricot;
+    }
+  }
+
+  .links a {
+    font-size: $font-size-18;
+    line-height: $line-height-28;
+  }
+
+  .closing {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1rem;
+    color: $cream-muted;
+    font-size: $font-size-16;
+    line-height: $line-height-26;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .contact:focus-visible,
+  .links a:focus-visible,
+  .closing a:focus-visible {
+    border-radius: 4px;
+    outline: 3px solid $apricot;
+    outline-offset: 3px;
+  }
+
+  // ---- name ----------------------------------------------------------------
+
+  // The name is 6.41em wide, so this size fits it between the gutters. The box
+  // ends above the baseline: the page closes over the foot of the letters.
+  // It leaves out the comma, which that cut would reduce to a speck.
+  .wordmark {
+    height: 0.7em;
+    margin-top: 2.5rem;
+    overflow: clip;
+    color: $stone-60;
+    font-family: $font-display;
+    font-size: calc((100cqi - 2 * var(--gutter)) / 6.41);
+    letter-spacing: -0.03em;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    user-select: none;
+
+    span {
+      display: block;
+    }
+  }
+
+  // The name rises into place as the page reaches its end.
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .wordmark {
+        view-timeline: --wordmark;
+
+        span {
+          animation: rise linear both;
+          animation-timeline: --wordmark;
+          animation-range: entry 0% entry 100%;
+        }
+      }
+    }
+  }
+
+  @keyframes rise {
+    from {
+      transform: translateY(60%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .contact:hover :global(svg) {
+      transform: none;
+    }
+  }
+</style>

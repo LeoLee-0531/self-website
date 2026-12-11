@@ -1,5 +1,6 @@
 ---
 import { ArrowDown } from "@lucide/astro";
+import { profiles } from "../data/contact";
 
 interface Props {
   greeting?: string;
@@ -60,13 +61,13 @@ const nameWords = name.split(" ");
         </a>
 
         <nav class="social-links" aria-label="Social profiles">
-          <a href="https://github.com/leolee-0531" class="social-link" target="_blank" rel="noopener" aria-label="GitHub">
+          <a href={profiles.github} class="social-link" target="_blank" rel="noopener" aria-label="GitHub">
             <img src="/assets/icons/GitHub.svg" alt="" width="20" height="20" />
           </a>
-          <a href="https://www.instagram.com/leolee0531" class="social-link" target="_blank" rel="noopener" aria-label="Instagram">
+          <a href={profiles.instagram} class="social-link" target="_blank" rel="noopener" aria-label="Instagram">
             <img src="/assets/icons/IG.svg" alt="" width="22" height="22" />
           </a>
-          <a href="https://www.linkedin.com/in/you-cheng-li" class="social-link" target="_blank" rel="noopener" aria-label="LinkedIn">
+          <a href={profiles.linkedin} class="social-link" target="_blank" rel="noopener" aria-label="LinkedIn">
             <img src="/assets/icons/Linkedin.svg" alt="" width="22" height="22" />
           </a>
         </nav>

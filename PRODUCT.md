@@ -14,6 +14,8 @@ Recruiters and hiring managers evaluating You-Cheng Li (Leo) for a full-stack de
 
 A personal portfolio site for You-Cheng Li, Full-Stack Developer. Success means the visitor goes on to look at the projects (project write-ups, GitHub or live demos). Contact and the résumé are supporting paths, not the main goal.
 
+The owner said on 2026-12-11 that the site is first of all an introduction to themself: copy speaks to any visitor and does not mention hiring or recruiting.
+
 ## Positioning
 
 The site itself is evidence of the owner's craft: a full-stack developer who also cares about front-end detail, design and interaction. Its distinctive asset is a stylised 3D bust of the owner (animated-film look, centre-parted wavy black hair, thin rounded-hexagon metal glasses, full lips, green hoodie with apricot cord tips), rendered in real time from `public/models/avatar.glb`; `public/assets/hero/figure-poster.webp` is a still of the same model.
@@ -26,9 +28,9 @@ The site itself is evidence of the owner's craft: a full-stack developer who als
 ## Capabilities and Constraints
 
 - Static Astro site (`astro` 6, Tailwind 4, Sass), deployed as a static build.
-- Current sections: Hero, then Tech Stack (skill icons from Simple Icons), then Projects (cards from `src/data/projects.ts`; three are still placeholders), then Experience (`src/data/experience.ts`, text supplied by the owner in the Figma design).
+- Current sections: Hero, then Tech Stack (skill icons from Simple Icons), then Projects (cards from `src/data/projects.ts`; three are still placeholders), then Experience (`src/data/experience.ts`, text supplied by the owner in the Figma design), then a footer that thanks visitors and invites them to say hello (links and the pending contact email live in `src/data/contact.ts`).
 - Site language is currently English (`<html lang="en">`).
-- Undecided: deploy target, the footer, and whether a Chinese version is needed.
+- Undecided: deploy target, and whether a Chinese version is needed.
 
 ## Brand Commitments
 
