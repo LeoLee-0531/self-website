@@ -4,7 +4,10 @@ export type Experience = {
   role: string;
   place: string;
   logo: { src: string; width: number; height: number };
-  highlights: string[];
+  // One sentence: what changed, then how.
+  summary: string;
+  // The facts worth catching at a glance, three or four at most.
+  tags: string[];
 };
 
 // Newest first.
@@ -15,11 +18,9 @@ export const experience: Experience[] = [
     role: "Instructor",
     place: "Douliu Senior High School, Yunlin",
     logo: { src: "/assets/logos/douliu-senior-high.png", width: 40, height: 39 },
-    highlights: [
-      "Designed and executed comprehensive IT club curriculum tailored for high school students.",
-      "Translated complex technical concepts into accessible materials and guided hands-on projects.",
-      "Fostered an interactive learning environment to encourage autonomous exploration in technology.",
-    ],
+    summary:
+      "Helped high school students explore technology on their own by turning complex concepts into approachable lessons and hands-on projects.",
+    tags: ["Curriculum design", "Hands-on projects"],
   },
   {
     period: "2024/08 - 2025/07",
@@ -27,11 +28,9 @@ export const experience: Experience[] = [
     role: "Leader",
     place: "National Yunlin University of Science and Technology",
     logo: { src: "/assets/logos/yunnet.svg", width: 40, height: 20 },
-    highlights: [
-      "Led network operations for 2,000+ residents, ensuring high availability.",
-      "Spearheaded dorm-wide equipment upgrades (Cisco, EdgeCore switches), boosting speed and stability.",
-      "Optimized bandwidth allocation via traffic analysis.",
-    ],
+    summary:
+      "Gave 2,000+ dorm residents a faster, more stable network by upgrading its switches and rebalancing bandwidth.",
+    tags: ["2,000+ residents", "Cisco", "EdgeCore", "Traffic analysis"],
   },
   {
     period: "2023/08 - 2024/07",
@@ -39,10 +38,8 @@ export const experience: Experience[] = [
     role: "Lead",
     place: "National Yunlin University of Science and Technology",
     logo: { src: "/assets/logos/gdg.svg", width: 40, height: 19 },
-    highlights: [
-      "Led the core team to manage the campus tech community and establish a technical exchange platform.",
-      "Organized and executed various hands-on workshops and seminars to foster a culture of technical learning.",
-      "Connected external resources and negotiated with industry speakers to expand community impact.",
-    ],
+    summary:
+      "Built a place for students to share technical knowledge by leading the core team, running workshops and bringing in industry speakers.",
+    tags: ["Workshops", "Seminars", "Industry speakers"],
   },
 ];

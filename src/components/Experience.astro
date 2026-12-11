@@ -8,11 +8,7 @@ import { experience } from "../data/experience";
   <div class="shape triangle" aria-hidden="true"></div>
 
   <div class="content-wrapper">
-    <SectionHeader
-      badge="My Journey"
-      title={["Driving Impact &", "Collaboration"]}
-      description="Fostering collaboration, sharing knowledge, and actively contributing to developer communities and campus infrastructure."
-    />
+    <SectionHeader badge="My Journey" title={["What I’ve been part of"]} />
 
     <ol class="timeline">
       {
@@ -35,9 +31,10 @@ import { experience } from "../data/experience";
                 {item.organisation} <span class="role">- {item.role}</span>
               </h3>
               <p class="place">{item.place}</p>
-              <ul class="highlights">
-                {item.highlights.map((text) => (
-                  <li>{text}</li>
+              <p class="summary">{item.summary}</p>
+              <ul class="tags">
+                {item.tags.map((tag) => (
+                  <li>{tag}</li>
                 ))}
               </ul>
             </div>
@@ -261,8 +258,8 @@ import { experience } from "../data/experience";
 
   .place {
     margin: 0.5rem 0 0;
-    color: $cream-muted;
-    font-size: $font-size-20;
+    color: $stone-71;
+    font-size: $font-size-18;
     line-height: $line-height-28;
 
     @media (max-width: 640px) {
@@ -271,26 +268,36 @@ import { experience } from "../data/experience";
     }
   }
 
-  .highlights {
-    display: grid;
-    gap: 0.25rem;
+  .summary {
     margin: 1rem 0 0;
-    padding-left: 1.5rem;
-    list-style: disc;
-    color: $cream-muted;
-    font-size: $font-size-18;
+    max-width: 42em;
+    color: $cream;
+    font-size: $font-size-20;
     line-height: $line-height-28;
     text-wrap: pretty;
 
     @media (max-width: 640px) {
-      gap: 0.5rem;
-      padding-left: 1.125rem;
+      margin-top: 0.75rem;
+      font-size: $font-size-18;
+    }
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      padding: 0.25rem 0.75rem;
+      border-radius: 8px;
+      background-color: $night-tile-active;
+      color: $cream-muted;
       font-size: $font-size-16;
       line-height: $line-height-26;
-    }
-
-    li::marker {
-      color: $stone-60;
+      white-space: nowrap;
     }
   }
 </style>
