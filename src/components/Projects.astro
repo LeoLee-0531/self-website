@@ -1,0 +1,281 @@
+---
+import { Image } from "astro:assets";
+import { Image as ImageIcon, Layers, SquareArrowOutUpRight } from "@lucide/astro";
+import SectionHeader from "./SectionHeader.astro";
+import { allProjectsHref, projects } from "../data/projects";
+
+const LARGE_CARDS = 2;
+---
+
+<section class="projects" id="projects">
+  <div class="content-wrapper">
+    <SectionHeader
+      badge="Portfolio"
+      title={["Featured", "Projects"]}
+      description="A selection of recent work showcasing full-stack development and system architecture."
+    />
+  </div>
+
+  <ul class="project-grid">
+    {
+      projects.map((project, i) => (
+        <li class:list={["cell", "card", { large: i < LARGE_CARDS, linked: project.href }]}>
+          <div class="card-text">
+            <span class="card-icon">
+              <Layers size={24} strokeWidth={2} aria-hidden="true" />
+            </span>
+            <p class="card-category">{project.category}</p>
+            <h3 class="card-title">
+              {project.href ? (
+                <a class="card-link" href={project.href} target="_blank" rel="noopener">
+                  {project.title}
+                </a>
+              ) : (
+                project.title
+              )}
+            </h3>
+            <p class="card-summary">{project.summary}</p>
+          </div>
+          <div class="card-media">
+            {project.image ? (
+              <Image
+                src={project.image}
+                alt={project.imageAlt ?? ""}
+                widths={[480, 720, 1344]}
+                sizes="(max-width: 640px) 100vw, 672px"
+              />
+            ) : (
+              <ImageIcon size={24} strokeWidth={2} aria-hidden="true" />
+            )}
+          </div>
+        </li>
+      ))
+    }
+    <li class="cell view-all-cell">
+      <a class="view-all" href={allProjectsHref} target="_blank" rel="noopener">
+        View all projects
+        <SquareArrowOutUpRight size={24} strokeWidth={2} aria-hidden="true" />
+      </a>
+    </li>
+  </ul>
+</section>
+
+<style lang="scss">
+  $ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  $line: mix($cream, $night, 14%);
+
+  .projects {
+    --gutter: 4rem;
+    --cell-pad: 1.5rem;
+    padding: 6rem 0;
+    font-family: $font-outfit;
+
+    @media (max-width: 1024px) {
+      --gutter: 2rem;
+      --cell-pad: 1rem;
+    }
+  }
+
+  .content-wrapper {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+  }
+
+  // The hairlines are the grid's own colour showing through 1px gaps.
+  .project-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1px;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 1px 0;
+    list-style: none;
+    background-color: $line;
+
+    @media (min-width: 1441px) {
+      padding: 1px;
+    }
+  }
+
+  .cell {
+    grid-column: span 2;
+    padding: var(--cell-pad);
+    background-color: $night;
+
+    &.large {
+      grid-column: span 3;
+    }
+
+    @media (max-width: 1024px) {
+      grid-column: span 3;
+
+      &.view-all-cell {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 640px) {
+      &,
+      &.large {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  // ---- cards ---------------------------------------------------------------
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding-top: 2.5rem;
+    transition: background-color 0.3s $ease-out-expo;
+  }
+
+  // Text lines up with the section heading; the frame runs wider.
+  .card-text {
+    padding: 0 calc(var(--gutter) - var(--cell-pad)) 2rem;
+  }
+
+  .card-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 4px;
+    background-color: $night-tile-active;
+    color: $cream;
+  }
+
+  .card-category {
+    margin: 1.5rem 0 0;
+    color: $cream-muted;
+    font-size: $font-size-14;
+    font-weight: $font-weight-medium;
+    line-height: $line-height-20;
+  }
+
+  .card-title {
+    margin: 0.5rem 0 0;
+    color: $cream;
+    font-family: $font-display;
+    font-size: 1.875rem;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .card-summary {
+    max-width: 34rem;
+    margin: 1rem 0 0;
+    color: $cream-muted;
+    font-size: $font-size-16;
+    line-height: $line-height-26;
+    text-wrap: pretty;
+  }
+
+  .card-media {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 672 / 387;
+    margin-top: auto;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: $night-panel;
+    color: $cream-muted;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+      transition: transform 0.6s $ease-out-expo;
+    }
+  }
+
+  // The whole card is the click target, the title stays the accessible name.
+  .card-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.25s $ease-out-expo;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      &::after {
+        outline: 3px solid $apricot;
+        outline-offset: -3px;
+      }
+    }
+  }
+
+  .linked:hover {
+    background-color: $night-panel;
+
+    .card-link {
+      color: $apricot;
+    }
+
+    .card-media img {
+      transform: scale(1.02);
+    }
+  }
+
+  // ---- view all ------------------------------------------------------------
+
+  .view-all {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    height: 100%;
+    min-height: 7rem;
+    border-radius: 12px;
+    background-color: $apricot;
+    color: $night;
+    font-size: $font-size-20;
+    font-weight: 600;
+    line-height: $line-height-28;
+    text-decoration: none;
+    transition: background-color 0.25s $ease-out-expo;
+
+    :global(svg) {
+      transition: transform 0.35s $ease-out-expo;
+    }
+
+    &:hover {
+      background-color: $cream;
+
+      :global(svg) {
+        transform: translate(2px, -2px);
+      }
+    }
+
+    &:focus-visible {
+      outline: 3px solid $cream;
+      outline-offset: 3px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card-media img,
+    .view-all :global(svg) {
+      transition: none;
+    }
+
+    .linked:hover .card-media img,
+    .view-all:hover :global(svg) {
+      transform: none;
+    }
+  }
+</style>

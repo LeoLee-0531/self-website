@@ -1,5 +1,5 @@
 ---
-import { ArrowUpRight } from "@lucide/astro";
+import { ArrowDown } from "@lucide/astro";
 
 interface Props {
   greeting?: string;
@@ -13,8 +13,7 @@ const {
   greeting = "Hi, I am",
   name = "You-Cheng, Li",
   role = "Full-Stack Developer",
-  // Temporary destination until the site has its own projects section.
-  workHref = "https://github.com/leolee-0531",
+  workHref = "#projects",
   modelSrc = "/models/avatar.glb",
 } = Astro.props;
 
@@ -55,9 +54,9 @@ const nameWords = name.split(" ");
       <p class="hero-role">{role}</p>
 
       <div class="hero-actions">
-        <a class="hero-cta" href={workHref} target="_blank" rel="noopener">
+        <a class="hero-cta" href={workHref}>
           View my work
-          <ArrowUpRight size={20} strokeWidth={2.25} aria-hidden="true" />
+          <ArrowDown size={20} strokeWidth={2.25} aria-hidden="true" />
         </a>
 
         <nav class="social-links" aria-label="Social profiles">
@@ -311,7 +310,7 @@ const nameWords = name.split(" ");
       background-color: $apricot;
 
       :global(svg) {
-        transform: translate(2px, -2px);
+        transform: translateY(3px);
       }
     }
   }

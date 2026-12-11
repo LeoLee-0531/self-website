@@ -32,6 +32,12 @@ import "../styles/global.css";
 				font-family: $font-primary;
 			}
 
+			@media (prefers-reduced-motion: no-preference) {
+				html {
+					scroll-behavior: smooth;
+				}
+			}
+
 			:global(::selection) {
 				background-color: $apricot;
 				color: $night;

@@ -1,0 +1,66 @@
+---
+interface Props {
+  badge: string;
+  /** One entry per line. */
+  title: string[];
+  description: string;
+}
+
+const { badge, title, description } = Astro.props;
+---
+
+<header class="section-header">
+  <div class="badge-wrapper">
+    <span class="badge">{badge}</span>
+  </div>
+  <h2 class="title">
+    {title.map((line, i) => (
+      <>
+        {i > 0 && <br />}
+        {line}
+      </>
+    ))}
+  </h2>
+  <p class="description">{description}</p>
+</header>
+
+<style lang="scss">
+  .section-header {
+    margin-bottom: 60px;
+    max-width: 672px;
+  }
+
+  .badge-wrapper {
+    margin-bottom: 1rem;
+  }
+
+  .badge {
+    color: $cream-muted;
+    font-family: $font-outfit;
+    font-weight: $font-weight-medium;
+    font-size: $font-size-14;
+  }
+
+  .title {
+    font-family: $font-display;
+    font-weight: 400;
+    font-size: $font-size-48;
+    line-height: 1.08;
+    color: $cream;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+    text-transform: none;
+
+    @media (max-width: 1024px) {
+      font-size: $font-size-36;
+    }
+  }
+
+  .description {
+    font-weight: $font-weight-medium;
+    font-size: $font-size-20;
+    color: $cream-muted;
+    line-height: $line-height-32;
+    text-wrap: pretty;
+  }
+</style>
