@@ -2,6 +2,7 @@
 import { Font } from "astro:assets";
 import { introduction } from "../data/about";
 import { languages, useLocale } from "../i18n";
+import avatarUrl from "../assets/models/avatar.glb?url";
 import "../styles/global.css";
 
 const { t, language } = useLocale(Astro.currentLocale);
@@ -14,6 +15,20 @@ const title = "You-Cheng Li (Leo)";
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
+		{/* The Hero's 3D model is the largest file. Asked for this early it arrives
+		    together with three.js instead of seconds after it. Not for data saver,
+		    where the Hero keeps its still picture. */}
+		<script is:inline define:vars={{ avatarUrl }}>
+			if (!navigator.connection?.saveData) {
+				const link = document.createElement("link");
+				link.rel = "preload";
+				link.as = "fetch";
+				link.crossOrigin = "anonymous";
+				link.fetchPriority = "low"; // the words and the still picture come first
+				link.href = avatarUrl;
+				document.head.append(link);
+			}
+		</script>
 		<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
 		<link rel="icon" type="image/png" href="/favicon.png" sizes="96x96" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
