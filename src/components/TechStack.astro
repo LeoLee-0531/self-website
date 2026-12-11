@@ -509,6 +509,11 @@ const skillMapMobile = new Map(
     }
   }
 
+  // Tiles passing under a resting pointer would flash, see section-stops.ts.
+  :global([data-gliding]) .skill-icon {
+    pointer-events: none;
+  }
+
   @media (max-width: 1024px) {
     .content-wrapper {
       padding: 0 2rem;
