@@ -1,6 +1,6 @@
 ---
 import { Image } from "astro:assets";
-import { Image as ImageIcon, Layers, SquareArrowOutUpRight } from "@lucide/astro";
+import { ArrowUpRight, Layers, SquareArrowOutUpRight } from "@lucide/astro";
 import SectionHeader from "./SectionHeader.astro";
 import { allProjectsHref, projects } from "../data/projects";
 
@@ -24,6 +24,11 @@ const LARGE_CARDS = 2;
             <span class="card-icon">
               <Layers size={24} strokeWidth={2} aria-hidden="true" />
             </span>
+            {project.href && (
+              <span class="card-arrow">
+                <ArrowUpRight size={24} strokeWidth={2} aria-hidden="true" />
+              </span>
+            )}
             <p class="card-category">{project.category}</p>
             <h3 class="card-title">
               {project.href ? (
@@ -36,18 +41,16 @@ const LARGE_CARDS = 2;
             </h3>
             <p class="card-summary">{project.summary}</p>
           </div>
-          <div class="card-media">
-            {project.image ? (
+          {project.image && (
+            <div class="card-media">
               <Image
                 src={project.image}
                 alt={project.imageAlt ?? ""}
                 widths={[480, 720, 1344]}
                 sizes="(max-width: 640px) 100vw, 672px"
               />
-            ) : (
-              <ImageIcon size={24} strokeWidth={2} aria-hidden="true" />
-            )}
-          </div>
+            </div>
+          )}
         </li>
       ))
     }
@@ -148,6 +151,15 @@ const LARGE_CARDS = 2;
     color: $cream;
   }
 
+  // Marks the cards that open something.
+  .card-arrow {
+    position: absolute;
+    top: 2.5rem;
+    right: var(--gutter);
+    color: $stone-71;
+    transition: color 0.25s $ease-out-expo;
+  }
+
   .card-category {
     margin: 1.5rem 0 0;
     color: $cream-muted;
@@ -177,15 +189,11 @@ const LARGE_CARDS = 2;
   }
 
   .card-media {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     aspect-ratio: 672 / 387;
     margin-top: auto;
     border-radius: 8px;
     overflow: hidden;
     background-color: $night-panel;
-    color: $cream-muted;
 
     img {
       width: 100%;
@@ -221,7 +229,8 @@ const LARGE_CARDS = 2;
   .linked:hover {
     background-color: $night-panel;
 
-    .card-link {
+    .card-link,
+    .card-arrow {
       color: $apricot;
     }
 
