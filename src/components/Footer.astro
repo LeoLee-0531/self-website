@@ -68,6 +68,10 @@ const elsewhere = [
   <div class="wordmark" aria-hidden="true"><span>{name.replace(",", "")}</span></div>
 </footer>
 
+<script>
+  import "../scripts/end-bounce";
+</script>
+
 <style lang="scss">
   $ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -236,9 +240,10 @@ const elsewhere = [
 
   // The name is 6.41em wide, so this size fits it between the gutters. The box
   // ends above the baseline: the page closes over the foot of the letters.
+  // Scrolling past the end pulls the page up by --pull and uncovers the rest.
   // It leaves out the comma, which that cut would reduce to a speck.
   .wordmark {
-    height: 0.7em;
+    height: calc(0.7em + var(--pull, 0px));
     margin-top: 2.5rem;
     overflow: clip;
     color: $stone-60;

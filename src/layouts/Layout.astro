@@ -38,6 +38,12 @@ import "../styles/global.css";
 				}
 			}
 
+			// The browser's bounce would show a gap under the cropped footer name.
+			// src/scripts/end-bounce.ts replaces it there and restores it at the top.
+			html {
+				overscroll-behavior-y: none;
+			}
+
 			:global(::selection) {
 				background-color: $apricot;
 				color: $night;
