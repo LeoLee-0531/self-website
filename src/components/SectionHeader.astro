@@ -3,7 +3,7 @@ interface Props {
   badge: string;
   /** One entry per line. */
   title: string[];
-  description: string;
+  description?: string;
 }
 
 const { badge, title, description } = Astro.props;
@@ -21,7 +21,7 @@ const { badge, title, description } = Astro.props;
       </>
     ))}
   </h2>
-  <p class="description">{description}</p>
+  {description && <p class="description">{description}</p>}
 </header>
 
 <style lang="scss">
