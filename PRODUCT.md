@@ -28,7 +28,7 @@ The site itself is evidence of the owner's craft: a full-stack developer who als
 ## Capabilities and Constraints
 
 - Static Astro site (`astro` 6, Tailwind 4, Sass), deployed as a static build.
-- Current sections: Hero, then Tech Stack (skill icons from Simple Icons), then Projects (cards from `src/data/projects.ts`; three are still placeholders), then Experience (`src/data/experience.ts`, text supplied by the owner in the Figma design), then a footer that thanks visitors and invites them to say hello (links and the pending contact email live in `src/data/contact.ts`).
+- Current sections: Hero, then Tech Stack (skill icons from Simple Icons), then About (introduction and education in `src/data/about.ts`), then Projects (cards from `src/data/projects.ts`; text from the owner's résumé, screenshots still missing), then Experience (`src/data/experience.ts`, text supplied by the owner in the Figma design), then a footer that thanks visitors and invites them to say hello (links and the pending contact email live in `src/data/contact.ts`).
 - Site language is currently English (`<html lang="en">`).
 - Undecided: deploy target, and whether a Chinese version is needed.
 
@@ -43,10 +43,10 @@ The site itself is evidence of the owner's craft: a full-stack developer who als
 
 The owner confirmed these exist, but none are in the repository yet (paths to be added when provided):
 
-- project work suitable for showcase (screenshots, links, descriptions);
+- project screenshots;
 - work history (companies, titles, years) that can be published;
 - a résumé PDF for download;
-- a public contact email.
+- a public contact email (on 2026-12-11 the owner asked to keep it off the site for now, because it may change).
 
 Do not fabricate projects, employers, metrics, testimonials or contact details; use placeholders that are clearly marked until real content arrives.
 
