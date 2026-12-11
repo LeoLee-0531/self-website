@@ -108,11 +108,17 @@ function introduction() {
 // The project grid unrolls as one sheet.
 function projects() {
   const grid = document.querySelector<HTMLElement>(".project-grid");
-  if (!grid?.parentElement || !isBelow(grid)) return;
+  const description = document.querySelector<HTMLElement>(".projects .description");
+  if (!grid?.parentElement || !description || !isBelow(grid)) return;
 
   grid.style.clipPath = "inset(0 0 100% 0)";
+  // A visitor who comes back up from the end meets the grid before the description.
+  inView(grid.parentElement, () => {
+    if (description.getBoundingClientRect().bottom < 0) release([grid]);
+    return () => {}; // keeps watching for the next arrival
+  });
   inView(
-    all(".projects .description"),
+    description,
     () => {
       animate(
         grid,
