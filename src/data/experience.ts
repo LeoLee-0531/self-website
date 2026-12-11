@@ -6,7 +6,7 @@ export type Experience = {
   logo: { src: string; width: number; height: number };
   // One sentence: what changed, then how.
   summary: string;
-  // The facts worth catching at a glance, three or four at most.
+  // Skills the owner can talk about with ease, not results or brands. Three at most.
   tags: string[];
 };
 
@@ -20,7 +20,7 @@ export const experience: Experience[] = [
     logo: { src: "/assets/logos/douliu-senior-high.png", width: 40, height: 39 },
     summary:
       "Helped high school students explore technology on their own by turning complex concepts into approachable lessons and hands-on projects.",
-    tags: ["Curriculum design", "Hands-on projects"],
+    tags: ["Teaching", "Curriculum design"],
   },
   {
     period: "2024/08 - 2025/07",
@@ -29,8 +29,8 @@ export const experience: Experience[] = [
     place: "National Yunlin University of Science and Technology",
     logo: { src: "/assets/logos/yunnet.svg", width: 40, height: 20 },
     summary:
-      "Gave 2,000+ dorm residents a faster, more stable network by upgrading its switches and rebalancing bandwidth.",
-    tags: ["2,000+ residents", "Cisco", "EdgeCore", "Traffic analysis"],
+      "Led the team that kept 2,000+ dorm residents online, and made their network faster and more stable by upgrading its switches.",
+    tags: ["Network operations", "Switch configuration", "User support"],
   },
   {
     period: "2023/08 - 2024/07",
@@ -40,6 +40,6 @@ export const experience: Experience[] = [
     logo: { src: "/assets/logos/gdg.svg", width: 40, height: 19 },
     summary:
       "Built a place for students to share technical knowledge by leading the core team, running workshops and bringing in industry speakers.",
-    tags: ["Workshops", "Seminars", "Industry speakers"],
+    tags: ["Community building", "Team leadership", "Event planning"],
   },
 ];
