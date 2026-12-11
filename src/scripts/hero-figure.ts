@@ -13,7 +13,9 @@ import {
   SRGBColorSpace,
   Vector3,
   WebGLRenderer,
+  Vector4,
   type Object3D,
+  type SkinnedMesh,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -53,11 +55,27 @@ const DESK_QUERY = "(min-width: 1024px)";
 // a pointer the eyes rest on the tiles (in figure heights from the eyes).
 const DESK_BODY_YAW = -0.24;
 const DESK_LOOK = { x: -0.42, y: -0.36 };
-// A slow sway, so the figure also reads as 3D on touch screens.
-const IDLE_YAW = 0.05;
+// The head drifts a little from side to side, so the figure also reads as 3D
+// on touch screens.
+const IDLE_YAW = 0.025;
+// One quiet breath, in seconds: in, out, then a short rest.
+const BREATH_IN = 1.7;
+const BREATH_OUT = 2.4;
+const BREATH_REST = 0.5;
+// Middle of a cord end, mirrored for the other one. A few of its triangles sit
+// in the model's skin meshes, so it moves as one piece wherever they are.
+const CORD_END = new Vector3(0.057, 0.222, 0.197);
+// The figure holds the poster's pose while it fades in over it (0.3s in the
+// Hero's CSS), then starts to follow the pointer gradually. In seconds.
+const WAKE_DELAY = 0.35;
+const WAKE_TIME = 1.2;
+// Seconds for the drift to grow from the still pose.
+const IDLE_EASE_IN = 3;
 
 // Looking at the pointer: the eyes aim at it exactly, the head takes a share of
 // the turn plus whatever the eyes cannot reach.
+// On the first screen the head tips down a little, towards the low camera.
+const HEAD_REST_PITCH = 0.09;
 const HEAD_SHARE_YAW = 0.42;
 const HEAD_SHARE_PITCH = 0.3;
 const HEAD_MAX_YAW = 0.6;
@@ -123,6 +141,74 @@ function softenSkin(material: MeshStandardMaterial) {
   };
 }
 
+/** How full the lungs are, 0 to 1. Starts empty, like the poster. */
+function breathAt(time: number) {
+  const t = Math.max(0, time) % (BREATH_IN + BREATH_OUT + BREATH_REST);
+  return t < BREATH_IN ? easeInOut(t / BREATH_IN) : easeInOut(clamp01(1 - (t - BREATH_IN) / BREATH_OUT));
+}
+
+/**
+ * Breathing moves only the clothes over the ribs: the shoulders rise and the
+ * chest fills forwards and sideways, fading out before the collar so the neck
+ * and head stay still. Distances are in figure heights. The push is always
+ * outwards, so the undisturbed shadow map stays valid.
+ */
+function addBreathing(mesh: Mesh, breath: { value: number }) {
+  const material = mesh.material as MeshStandardMaterial;
+  const isCloth = material.name === "hoodie" || material.name === "tips";
+  const isSkinned = (mesh as SkinnedMesh).isSkinnedMesh === true;
+  // Skinning already puts vertices in figure space; other meshes have a scale.
+  mesh.updateWorldMatrix(true, false);
+  const { x, y, z } = new Vector3().setFromMatrixPosition(mesh.matrixWorld);
+  const place = { value: new Vector4(x, y, z, isSkinned ? 1 : mesh.matrixWorld.getMaxScaleOnAxis()) };
+
+  const before = material.onBeforeCompile;
+  material.customProgramCacheKey = () => `breathing-${material.name}`;
+  material.onBeforeCompile = (shader, gl) => {
+    before.call(material, shader, gl);
+    shader.uniforms.breath = breath;
+    shader.uniforms.breathPlace = place;
+    shader.uniforms.cordEnd = { value: CORD_END };
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        uniform float breath;
+        uniform vec4 breathPlace;
+        uniform vec3 cordEnd;
+        vec3 breathPush(vec3 p) {
+          vec3 end = vec3(sign(p.x) * cordEnd.x, cordEnd.yz);
+          ${material.name === "hoodie" ? "" : "if (distance(p, end) < 0.06) p = end;"}
+          ${isCloth ? "" : "else return vec3(0.0);"}
+          float shoulder = smoothstep(0.1, 0.3, abs(p.x)) * smoothstep(-0.35, 0.2, p.y);
+          vec2 c = vec2(p.x, p.y - 0.2) / vec2(0.2, 0.16);
+          float chest = exp(-dot(c, c));
+          float front = smoothstep(-0.05, 0.12, p.z);
+          float ribs = smoothstep(-0.3, 0.1, p.y) * (1.0 - smoothstep(0.3, 0.44, p.y));
+          return breath * vec3(0.014 * p.x * ribs, 0.0085 * shoulder + 0.003 * chest, 0.016 * chest * front);
+        }`,
+      )
+      .replace(
+        "#include <skinning_vertex>",
+        `#include <skinning_vertex>
+        transformed += breathPush(transformed * breathPlace.w + breathPlace.xyz) / breathPlace.w;`,
+      );
+    if (material.name !== "hoodie") return;
+    // Tilt the normals with the surface, so the light moves with the chest.
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <beginnormal_vertex>",
+      `#include <beginnormal_vertex>
+      vec3 breathAt = position * breathPlace.w + breathPlace.xyz;
+      vec3 breathMove = breathPush(breathAt);
+      objectNormal = normalize(objectNormal - vec3(
+        dot(breathPush(breathAt + vec3(0.01, 0.0, 0.0)) - breathMove, objectNormal),
+        dot(breathPush(breathAt + vec3(0.0, 0.01, 0.0)) - breathMove, objectNormal),
+        dot(breathPush(breathAt + vec3(0.0, 0.0, 0.01)) - breathMove, objectNormal)
+      ) / 0.01);`,
+    );
+  };
+}
+
 export function mountHeroFigure(opts: HeroFigureOptions) {
   const { stage, poster, canvas, modelUrl, scrollRoot, desk, reducedMotion } = opts;
   const deskQuery = window.matchMedia(DESK_QUERY);
@@ -173,7 +259,7 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   // ---- state -------------------------------------------------------------
   // Pointer position in the window, or null when there is nothing to look at.
   let pointer: { x: number; y: number } | null = null;
-  const pose = { body: 0, yaw: 0, pitch: 0 };
+  const pose = { body: 0, yaw: 0, pitch: 0, vergence: 0 };
   // Where the figure looks, relative to the point between its eyes.
   const look = { x: 0, y: 0 };
   const eyes: Object3D[] = [];
@@ -181,6 +267,7 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   const eyeCentre = new Vector3();
   const aim = new Vector3();
   const ray = new Vector3();
+  const breath = { value: 0 };
   let scroll = 0;
   // Scroll distance of the move behind the card, 0 when there is none.
   let travel = 0;
@@ -285,19 +372,24 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     eyeCentre.divideScalar(eyes.length);
   }
 
-  /** Advances the pose; returns whether another frame is needed. */
-  function step(dt: number) {
+  /**
+   * Advances the pose; returns whether another frame is needed. The opening
+   * frame takes the resting pose at once, so it matches the poster it replaces.
+   */
+  function step(dt: number, opening = false) {
     const k = easeInOut(scroll);
     const view = applyCamera(k);
     key.intensity = lerp(KEY_LIGHT, KEY_LIGHT_DESK, k);
     if (!head || eyes.length === 0) return false;
 
-    const sway = reducedMotion ? 0 : Math.sin(elapsed * 0.55) * IDLE_YAW;
+    const idle = reducedMotion ? 0 : easeInOut(clamp01(elapsed / IDLE_EASE_IN));
+    const sway = idle * Math.sin(elapsed * 0.55) * IDLE_YAW;
+    const wake = easeInOut(clamp01((elapsed - WAKE_DELAY) / WAKE_TIME));
+    const follow = pointer !== null && !reducedMotion && !opening;
     const settle = (current: number, target: number, lambda: number) =>
-      reducedMotion ? target : damp(current, target, lambda, dt);
+      reducedMotion || opening ? target : damp(current, target, lambda * wake, dt);
 
-    // A slow idle float so the figure never reads as a still image.
-    figure.position.y = reducedMotion ? 0 : Math.sin(elapsed * 1.2) * 0.004;
+    breath.value = reducedMotion ? 0 : breathAt(elapsed - WAKE_DELAY);
     pose.body = settle(pose.body, DESK_BODY_YAW * k, 5);
     figure.rotation.y = pose.body;
     figure.updateMatrixWorld();
@@ -307,7 +399,7 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     // and at the tiles once behind the card.
     let lookX = DESK_LOOK.x * k;
     let lookY = DESK_LOOK.y * k;
-    if (pointer && !reducedMotion) {
+    if (pointer && follow) {
       const rect = stage.getBoundingClientRect();
       ray.set(((pointer.x - rect.left) / width) * 2 - 1, 1 - ((pointer.y - rect.top) / height) * 2, 0.5);
       ray.unproject(camera).sub(camera.position);
@@ -318,14 +410,19 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     look.x = settle(look.x, lookX, 16);
     look.y = settle(look.y, lookY, 16);
     const depth = view * POINTER_DEPTH;
+    // The camera sits at chest height, so meeting the visitor's eye means
+    // looking down to it; a level gaze would read as looking up.
+    const toCamera = (depth * (camera.position.y - eyeCentre.y)) / (camera.position.z - eyeCentre.z);
 
     // Head: its share of the turn, then whatever is left over for the eyes.
     const wantYaw = Math.atan2(look.x, depth);
     const wantPitch = Math.atan2(-look.y, Math.hypot(look.x, depth));
     let headYaw = DESK_BODY_YAW * k + wantYaw * HEAD_SHARE_YAW + sway;
     headYaw += wantYaw - headYaw - clampAbs(wantYaw - headYaw, EYE_MAX_YAW);
-    let headPitch = wantPitch * HEAD_SHARE_PITCH;
-    headPitch += wantPitch - headPitch - clampEyePitch(wantPitch - headPitch);
+    // The eyes alone drop to the camera; the head only helps past their limits.
+    const eyePitch = Math.atan2(-look.y - toCamera, Math.hypot(look.x, depth));
+    let headPitch = HEAD_REST_PITCH * (1 - k) + wantPitch * HEAD_SHARE_PITCH;
+    headPitch += eyePitch - headPitch - clampEyePitch(eyePitch - headPitch);
     pose.yaw = settle(pose.yaw, clampAbs(headYaw - pose.body, HEAD_MAX_YAW), 5);
     pose.pitch = settle(pose.pitch, clampAbs(headPitch, HEAD_MAX_PITCH), 5);
     head.rotation.set(pose.pitch, pose.yaw, 0, "YXZ");
@@ -334,12 +431,13 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
 
     // Eyes: solved against the head's real pose, so they stay on the pointer
     // while the head is still catching up.
-    aim.set(eyeCentre.x + look.x, eyeCentre.y + look.y, eyeCentre.z + depth);
+    pose.vergence = settle(pose.vergence, follow ? VERGENCE : 0, 16);
+    aim.set(eyeCentre.x + look.x, eyeCentre.y + look.y + toCamera, eyeCentre.z + depth);
     head.worldToLocal(aim);
     head.worldToLocal(eyeCentre);
     for (const eye of eyes) {
       ray.copy(aim).sub(eyeCentre);
-      ray.x += (eyeCentre.x - eye.position.x) * (pointer ? VERGENCE : 0);
+      ray.x += (eyeCentre.x - eye.position.x) * pose.vergence;
       const yaw = clampAbs(Math.atan2(ray.x, ray.z), EYE_MAX_YAW);
       const pitch = clampEyePitch(Math.atan2(-ray.y, Math.hypot(ray.x, ray.z)));
       eye.rotation.set(pitch, yaw, 0, "YXZ");
@@ -420,6 +518,7 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
           }
           // The job title can land on the cord ends; keep it readable there.
           if (material.name === "tips") material.color.setScalar(0.75);
+          if (["hoodie", "tips", "skin", "face"].includes(material.name)) addBreathing(mesh, breath);
           for (const map of [material.map, material.normalMap]) {
             if (map) map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
           }
@@ -430,8 +529,10 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
       figure.add(model);
       resize();
       readScroll();
-      step(0);
+      step(0, true);
       renderer.render(scene, camera);
+      // Reloaded further down the page: the poster's place is not the figure's.
+      if (scroll > 0) poster.style.transition = "none";
       opts.onReady();
       requestFrame();
     })
