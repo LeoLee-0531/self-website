@@ -1,0 +1,140 @@
+---
+import SectionHeader from "./SectionHeader.astro";
+import { education, introduction } from "../data/about";
+---
+
+<section class="about" id="about">
+  <div class="content-wrapper">
+    <SectionHeader badge="About Me" title={["Nice to", "meet you"]} />
+
+    <div class="body">
+      <p class="introduction">{introduction}</p>
+
+      <h3 class="education-title">Education</h3>
+      <ul class="education">
+        {
+          education.map((item) => (
+            <li>
+              <p class="degree">{item.degree}</p>
+              <p class="school">{item.school}</p>
+              <p class="period">{item.period}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style lang="scss">
+  .about {
+    padding: 6rem 0;
+    font-family: $font-outfit;
+  }
+
+  .content-wrapper {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: 4rem;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 4rem;
+
+    @media (max-width: 1024px) {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 0 2rem;
+    }
+  }
+
+  // Starts level with the heading beside it, below the small label.
+  .body {
+    padding-top: 2.25rem;
+
+    @media (max-width: 1024px) {
+      margin-top: -1.5rem;
+      padding-top: 0;
+    }
+  }
+
+  .introduction {
+    max-width: 32em;
+    margin: 0;
+    color: $cream;
+    font-size: 1.75rem;
+    line-height: 1.45;
+    text-wrap: pretty;
+
+    @media (max-width: 640px) {
+      font-size: $font-size-20;
+      line-height: 1.6;
+    }
+  }
+
+  // ---- education -----------------------------------------------------------
+
+  .education-title {
+    margin: 3.5rem 0 1rem;
+    color: $stone-71;
+    font-size: $font-size-18;
+    font-weight: $font-weight-medium;
+    line-height: $line-height-28;
+  }
+
+  .education {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: baseline;
+      column-gap: 2rem;
+      padding: 1.25rem 0;
+      border-top: 1px solid $night-line;
+    }
+  }
+
+  .degree {
+    margin: 0;
+    color: $cream;
+    font-family: $font-display;
+    font-size: $font-size-24;
+    line-height: 1.3;
+
+    @media (max-width: 640px) {
+      font-size: $font-size-20;
+    }
+  }
+
+  .school {
+    grid-column: 1;
+    margin: 0.25rem 0 0;
+    color: $cream-muted;
+    font-size: $font-size-18;
+    line-height: $line-height-28;
+
+    @media (max-width: 640px) {
+      font-size: $font-size-16;
+      line-height: $line-height-26;
+    }
+  }
+
+  .period {
+    grid-row: 1;
+    grid-column: 2;
+    margin: 0;
+    color: $cream-muted;
+    font-size: $font-size-18;
+    font-variant-numeric: tabular-nums;
+    line-height: $line-height-28;
+    white-space: nowrap;
+
+    @media (max-width: 640px) {
+      grid-row: auto;
+      grid-column: 1;
+      font-size: $font-size-16;
+      line-height: $line-height-26;
+    }
+  }
+</style>
