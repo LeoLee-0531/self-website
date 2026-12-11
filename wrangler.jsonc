@@ -1,0 +1,10 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "self-website",
+  "compatibility_date": "2026-12-01",
+  // Static files only: `pnpm build`, then `npx wrangler deploy`.
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "leo-lee.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
