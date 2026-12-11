@@ -154,7 +154,6 @@ const nameWords = name.split(" ");
   .hero-poster,
   .hero-canvas {
     position: absolute;
-    transition: opacity 0.7s $ease-out-expo;
   }
 
   // The copy has a fixed height, so the figure is sized against it: the
@@ -163,7 +162,8 @@ const nameWords = name.split(" ");
   .hero-poster {
     --hero-height: max(100svh, 620px);
     --figure-height: min(234vw, 2.2165 * var(--hero-height) - 743px);
-    top: calc(var(--hero-height) - 300px - 0.479 * var(--figure-height));
+    --copy-top: 305px;
+    top: calc(var(--hero-height) - var(--copy-top) - 0.479 * var(--figure-height));
     left: 50%;
     width: auto;
     height: var(--figure-height);
@@ -172,6 +172,7 @@ const nameWords = name.split(" ");
 
     @media (min-width: 641px) {
       --figure-height: min(176vw, 2.2165 * var(--hero-height) - 743px);
+      --copy-top: 300px;
     }
   }
 
@@ -180,6 +181,7 @@ const nameWords = name.split(" ");
     width: 100%;
     height: 100%;
     opacity: 0;
+    transition: opacity 0.3s linear;
   }
 
   .hero.is-3d {
@@ -187,8 +189,11 @@ const nameWords = name.split(" ");
       opacity: 1;
     }
 
+    // The still stays solid underneath until the 3D figure covers it. Fading
+    // both at once would let the background flash through the face.
     .hero-poster {
       opacity: 0;
+      transition: opacity 0s 0.3s;
     }
   }
 
