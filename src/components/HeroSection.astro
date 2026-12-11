@@ -42,22 +42,26 @@ const nameWords = name.split(" ");
   <section class="hero-screen">
     <div class="hero-copy">
       <h1 class="hero-title">
-        <span class="hero-greeting">{greeting}</span>
+        <span class="hero-greeting"><span class="rise">{greeting}</span></span>
         <span class="hero-name">
           {nameWords.map((word, i) => (
             <>
-              <span class="hero-name-word">{word}</span>
+              <span class="hero-name-word"><span class="rise">{word}</span></span>
               {i < nameWords.length - 1 && " "}
             </>
           ))}
         </span>
       </h1>
-      <p class="hero-role">{role}</p>
+      <p class="hero-role"><span class="rise">{role}</span></p>
 
       <div class="hero-actions">
         <a class="hero-cta" href={workHref}>
           View my work
-          <ArrowDown size={20} strokeWidth={2.25} aria-hidden="true" />
+          <!-- On hover the first arrow drops out of the frame and the second drops in. -->
+          <span class="hero-cta-arrow" aria-hidden="true">
+            <ArrowDown size={20} strokeWidth={2.25} />
+            <ArrowDown size={20} strokeWidth={2.25} />
+          </span>
         </a>
 
         <nav class="social-links" aria-label="Social profiles">
@@ -270,6 +274,7 @@ const nameWords = name.split(" ");
   }
 
   .hero-name-word {
+    display: inline-block;
     white-space: nowrap;
   }
 
@@ -301,18 +306,28 @@ const nameWords = name.split(" ");
     font-size: $font-size-18;
     font-weight: 600;
     text-decoration: none;
-    transition: background-color 0.25s $ease-out-expo;
-
-    :global(svg) {
-      transition: transform 0.35s $ease-out-expo;
-    }
+    transition:
+      background-color 0.25s $ease-out-expo,
+      scale 0.25s $ease-out-expo;
 
     &:hover {
       background-color: $apricot;
+    }
+  }
 
-      :global(svg) {
-        transform: translateY(3px);
-      }
+  .hero-cta-arrow {
+    position: relative;
+    height: 20px;
+    overflow: hidden;
+
+    :global(svg) {
+      display: block;
+      transition: transform 0.5s $ease-out-expo;
+    }
+
+    :global(svg + svg) {
+      position: absolute;
+      bottom: 100%;
     }
   }
 
@@ -328,6 +343,12 @@ const nameWords = name.split(" ");
     width: 3rem;
     height: 3rem;
     border-radius: 8px;
+
+    // Only the icon moves. If the link did, it would slip out from under a
+    // pointer at its lower edge and flicker.
+    img {
+      transition: transform 0.35s $ease-out-expo;
+    }
   }
 
   .hero-cta,
@@ -335,6 +356,85 @@ const nameWords = name.split(" ");
     &:focus-visible {
       outline: 3px solid $apricot;
       outline-offset: 3px;
+    }
+  }
+
+  // ---- motion ---------------------------------------------------------------
+
+  // The edge each line rises from, as in the section headings. The name needs
+  // room around its tight line for the tall letters and the "g".
+  .hero-greeting,
+  .hero-role {
+    clip-path: inset(0);
+  }
+
+  .hero-name-word {
+    clip-path: inset(-0.2em -0.1em -0.25em);
+  }
+
+  .rise {
+    display: inline-block;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    // CSS alone, so the words never wait for a script. The whole sequence ends
+    // within 1.5 seconds, the name is readable after about half a second.
+    .rise {
+      animation: hero-rise 0.9s $ease-out-expo backwards;
+    }
+
+    .hero-name-word .rise {
+      animation-delay: 0.1s;
+    }
+
+    .hero-name-word + .hero-name-word .rise {
+      animation-delay: 0.2s;
+    }
+
+    .hero-role .rise {
+      animation-delay: 0.35s;
+    }
+
+    .hero-cta,
+    .social-link {
+      animation: hero-arrive 0.7s $ease-out-expo backwards;
+    }
+
+    .hero-cta {
+      animation-delay: 0.5s;
+    }
+
+    @for $i from 1 through 3 {
+      .social-link:nth-child(#{$i}) {
+        animation-delay: 0.55s + $i * 0.08s;
+      }
+    }
+
+    .hero-cta:active {
+      scale: 0.97;
+    }
+
+    @media (hover: hover) {
+      .hero-cta:hover .hero-cta-arrow :global(svg) {
+        transform: translateY(100%);
+      }
+
+      .social-link:hover img {
+        transform: translateY(-8px);
+      }
+    }
+  }
+
+  @keyframes hero-rise {
+    from {
+      transform: translateY(130%);
+    }
+  }
+
+  @keyframes hero-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(1rem);
     }
   }
 
@@ -402,37 +502,4 @@ const nameWords = name.split(" ");
       setTimeout(start, 200);
     }
   }
-
-  document.querySelectorAll<HTMLElement>(".social-link").forEach((link) => {
-    let anim: Animation | null = null;
-
-    function getCurrentY(): number {
-      const t = getComputedStyle(link).transform;
-      return t === "none" ? 0 : new DOMMatrix(t).m42;
-    }
-
-    link.addEventListener("mouseenter", () => {
-      const fromY = getCurrentY(); // read BEFORE cancel clears fill
-      anim?.cancel();
-      const ratio = Math.abs((-8 - fromY) / 8);
-      anim = link.animate(
-        [{ transform: `translateY(${fromY}px)` }, { transform: "translateY(-8px)" }],
-        { duration: 200 * Math.max(ratio, 0.05), easing: "ease-out", fill: "forwards" }
-      );
-    });
-
-    link.addEventListener("mouseleave", () => {
-      const forward = anim;
-      if (!forward) return;
-      forward.finished
-        .then(() => {
-          const fromY = getCurrentY();
-          anim = link.animate(
-            [{ transform: `translateY(${fromY}px)` }, { transform: "translateY(0px)" }],
-            { duration: 200, easing: "ease-out", fill: "forwards" }
-          );
-        })
-        .catch(() => {}); // cancel() rejects finished → swallow AbortError
-    });
-  });
 </script>
