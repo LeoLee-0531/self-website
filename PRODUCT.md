@@ -26,9 +26,9 @@ The site itself is evidence of the owner's craft: a full-stack developer who als
 ## Capabilities and Constraints
 
 - Static Astro site (`astro` 6, Tailwind 4, Sass), deployed as a static build.
-- Current sections: Hero, then Tech Stack (skill icons from Simple Icons), then Projects (cards from `src/data/projects.ts`; three are still placeholders).
+- Current sections: Hero, then Tech Stack (skill icons from Simple Icons), then Projects (cards from `src/data/projects.ts`; three are still placeholders), then Experience (`src/data/experience.ts`, text supplied by the owner in the Figma design).
 - Site language is currently English (`<html lang="en">`).
-- Undecided: deploy target, site sections beyond Projects, and whether a Chinese version is needed.
+- Undecided: deploy target, the footer, and whether a Chinese version is needed.
 
 ## Brand Commitments
 
