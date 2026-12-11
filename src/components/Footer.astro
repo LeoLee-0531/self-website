@@ -1,14 +1,16 @@
 ---
 import { ArrowUp, ArrowUpRight, Mail } from "@lucide/astro";
+import { name } from "../data/about";
 import { email, profiles } from "../data/contact";
+import { useLocale } from "../i18n";
 
-const name = "You-Cheng, Li";
+const { t, other } = useLocale(Astro.currentLocale);
 
 const sections = [
-  { label: "About", href: "#about" },
-  { label: "Projects", href: "#projects" },
-  { label: "Tech Stack", href: "#tech-stack" },
-  { label: "Experience", href: "#experience" },
+  { label: t({ en: "About", zh: "關於我" }), href: "#about" },
+  { label: t({ en: "Projects", zh: "作品" }), href: "#projects" },
+  { label: t({ en: "Tech Stack", zh: "技術" }), href: "#tech-stack" },
+  { label: t({ en: "Experience", zh: "經歷" }), href: "#experience" },
 ];
 
 const elsewhere = [
@@ -21,26 +23,31 @@ const elsewhere = [
 <footer class="footer" id="contact">
   <div class="content-wrapper">
     <div class="invite">
-      <h2 class="title">Thanks for stopping by.</h2>
-      <p class="description">Have a question or an idea to share? I’d love to hear from you.</p>
+      <h2 class="title">{t({ en: "Thanks for stopping by.", zh: "謝謝你看到這裡。" })}</h2>
+      <p class="description">
+        {t({
+          en: "Have a question or an idea to share? I’d love to hear from you.",
+          zh: "有問題，或有想法想分享嗎？我很樂意聽你說。",
+        })}
+      </p>
       {
         email ? (
           <a class="contact" href={`mailto:${email}`}>
-            Say hello
+            {t({ en: "Say hello", zh: "打聲招呼" })}
             <Mail size={20} strokeWidth={2.25} aria-hidden="true" />
           </a>
         ) : (
           <a class="contact" href={profiles.linkedin} target="_blank" rel="noopener">
-            Say hello on LinkedIn
+            {t({ en: "Say hello on LinkedIn", zh: "在 LinkedIn 打聲招呼" })}
             <ArrowUpRight size={20} strokeWidth={2.25} aria-hidden="true" />
           </a>
         )
       }
     </div>
 
-    <nav class="links" aria-label="Footer">
+    <nav class="links" aria-label={t({ en: "Footer", zh: "頁尾" })}>
       <div>
-        <h3 class="links-title">On this page</h3>
+        <h3 class="links-title">{t({ en: "On this page", zh: "本頁內容" })}</h3>
         <ul>
           {sections.map(({ label, href }) => (
             <li><a href={href}>{label}</a></li>
@@ -48,7 +55,7 @@ const elsewhere = [
         </ul>
       </div>
       <div>
-        <h3 class="links-title">Elsewhere</h3>
+        <h3 class="links-title">{t({ en: "Elsewhere", zh: "其他連結" })}</h3>
         <ul>
           {elsewhere.map(({ label, href }) => (
             <li><a href={href} target="_blank" rel="noopener">{label}</a></li>
@@ -59,8 +66,9 @@ const elsewhere = [
 
     <div class="closing">
       <p>© {new Date().getFullYear()} {name}</p>
+      <a href={`${other.href}#contact`} hreflang={other.tag} lang={other.tag}>{other.label}</a>
       <a href="#top">
-        Back to top
+        {t({ en: "Back to top", zh: "回到頂端" })}
         <ArrowUp size={16} strokeWidth={2.25} aria-hidden="true" />
       </a>
     </div>
@@ -117,6 +125,11 @@ const elsewhere = [
     line-height: 1.08;
     letter-spacing: -0.02em;
     text-wrap: balance;
+
+    &:lang(zh) {
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
 
     @media (max-width: 1024px) {
       font-size: $font-size-36;

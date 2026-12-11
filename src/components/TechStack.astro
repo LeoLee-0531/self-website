@@ -1,11 +1,13 @@
 ---
 import SectionHeader from "./SectionHeader.astro";
+import { useLocale } from "../i18n";
 
 interface Props {
   className?: string;
 }
 
 const { className = "" } = Astro.props;
+const { t } = useLocale(Astro.currentLocale);
 
 // The floor of the carved icons, the same colour as $carved-floor below.
 const FLOOR = "a9b0a0";
@@ -254,9 +256,12 @@ const skillMapMobile = new Map(
 <section class={`tech-stack ${className}`} id="tech-stack">
   <div class="content-wrapper">
     <SectionHeader
-      badge="Tech Stack"
-      title={["Tools of the", "Trade"]}
-      description="The technologies I use to build robust, scalable systems."
+      badge={t({ en: "Tech Stack", zh: "技術" })}
+      title={t({ en: ["Tools of the", "Trade"], zh: ["我的工具箱"] })}
+      description={t({
+        en: "The technologies I use to build robust, scalable systems.",
+        zh: "我用這些技術打造穩固、可擴充的系統。",
+      })}
     />
 
     <div class="grid-container" data-hero-desk>

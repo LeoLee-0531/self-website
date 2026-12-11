@@ -1,6 +1,8 @@
 ---
 import { ArrowDown } from "@lucide/astro";
+import { name as ownName } from "../data/about";
 import { profiles } from "../data/contact";
+import { useLocale } from "../i18n";
 
 interface Props {
   greeting?: string;
@@ -10,10 +12,12 @@ interface Props {
   modelSrc?: string;
 }
 
+const { t, other } = useLocale(Astro.currentLocale);
+
 const {
-  greeting = "Hi, I am",
-  name = "You-Cheng, Li",
-  role = "Full-Stack Developer",
+  greeting = t({ en: "Hi, I am", zh: "嗨，我是" }),
+  name = ownName,
+  role = t({ en: "Full-Stack Developer", zh: "全端工程師" }),
   workHref = "#projects",
   modelSrc = "/models/avatar.glb",
 } = Astro.props;
@@ -25,7 +29,7 @@ const nameWords = name.split(" ");
 <div class="hero" data-hero>
   <!-- The stage outlives the first screen: the figure moves into the section passed as the slot. -->
   <div class="hero-track">
-    <div class="hero-stage" data-model={modelSrc} role="img" aria-label={`3D-style portrait of ${name}`}>
+    <div class="hero-stage" data-model={modelSrc} role="img" aria-label={t({ en: `3D-style portrait of ${name}`, zh: `${name} 的 3D 風格肖像` })}>
       <img
         class="hero-poster"
         src="/assets/hero/figure-poster.webp"
@@ -40,6 +44,10 @@ const nameWords = name.split(" ");
   </div>
 
   <section class="hero-screen">
+    <a class="hero-language" href={other.href} hreflang={other.tag} lang={other.tag} aria-label={other.label}>
+      {other.short}
+    </a>
+
     <div class="hero-copy">
       <h1 class="hero-title">
         <span class="hero-greeting"><span class="rise">{greeting}</span></span>
@@ -56,7 +64,7 @@ const nameWords = name.split(" ");
 
       <div class="hero-actions">
         <a class="hero-cta" href={workHref}>
-          View my work
+          {t({ en: "View my work", zh: "我的作品" })}
           <!-- On hover the first arrow drops out of the frame and the second drops in. -->
           <span class="hero-cta-arrow" aria-hidden="true">
             <ArrowDown size={20} strokeWidth={2.25} />
@@ -64,7 +72,7 @@ const nameWords = name.split(" ");
           </span>
         </a>
 
-        <nav class="social-links" aria-label="Social profiles">
+        <nav class="social-links" aria-label={t({ en: "Social profiles", zh: "社群連結" })}>
           <a href={profiles.github} class="social-link" target="_blank" rel="noopener" aria-label="GitHub">
             <img src="/assets/icons/GitHub.svg" alt="" width="20" height="20" />
           </a>
@@ -351,6 +359,33 @@ const nameWords = name.split(" ");
     }
   }
 
+  // ---- language ------------------------------------------------------------
+
+  // Large and bold, because cream is faint on the bare stone up here.
+  .hero-language {
+    position: absolute;
+    top: 0.75rem;
+    right: 1.25rem;
+    padding: 0.75rem;
+    color: $cream;
+    font-size: $font-size-20;
+    font-weight: $font-weight-bold;
+    line-height: 1;
+    text-decoration: none;
+    text-underline-offset: 0.3em;
+    pointer-events: auto;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 640px) {
+      top: 0.5rem;
+      right: 0.5rem;
+    }
+  }
+
+  .hero-language,
   .hero-cta,
   .social-link {
     &:focus-visible {

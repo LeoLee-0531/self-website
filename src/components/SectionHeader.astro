@@ -51,6 +51,11 @@ const { badge, title, description } = Astro.props;
     margin-bottom: 1.5rem;
     text-transform: none;
 
+    &:lang(zh) {
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
     @media (max-width: 1024px) {
       font-size: $font-size-36;
     }

@@ -29,8 +29,8 @@ The site itself is evidence of the owner's craft: a full-stack developer who als
 
 - Static Astro site (`astro` 6, Tailwind 4, Sass), deployed as a static build.
 - Current sections: Hero, then Tech Stack (skill icons from Simple Icons), then About (introduction and education in `src/data/about.ts`), then Projects (`src/data/projects.ts`: Medical Learning System is the one finished project and leads, beside an isometric wall of its desktop screens made with sample data, without the client's name or logo; the other three are unfinished, so they are listed as prototypes and experiments without repository links), then Experience (`src/data/experience.ts`, text supplied by the owner in the Figma design), then a footer that thanks visitors and invites them to say hello (links and the pending contact email live in `src/data/contact.ts`).
-- Site language is currently English (`<html lang="en">`).
-- Undecided: deploy target, and whether a Chinese version is needed.
+- The site is in English (`/`) and Traditional Chinese (`/zh/`). Both texts sit side by side in the data files and components and are read through `src/i18n.ts`; visitors switch with a link in the Hero and one in the footer, which changes the text in place (`src/scripts/language-swap.ts`); there is no automatic redirect. The name stays "You-Cheng, Li" on the Chinese page too (owner's choice). Chinese text uses Noto Serif TC for headings and Noto Sans TC for the rest.
+- Undecided: deploy target.
 
 ## Brand Commitments
 

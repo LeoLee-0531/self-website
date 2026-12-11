@@ -1,6 +1,9 @@
 ---
 import SectionHeader from "./SectionHeader.astro";
 import { experience } from "../data/experience";
+import { useLocale } from "../i18n";
+
+const { t } = useLocale(Astro.currentLocale);
 ---
 
 <section class="experience" id="experience">
@@ -8,7 +11,10 @@ import { experience } from "../data/experience";
   <div class="shape triangle" aria-hidden="true"></div>
 
   <div class="content-wrapper">
-    <SectionHeader badge="My Journey" title={["What I’ve been part of"]} />
+    <SectionHeader
+      badge={t({ en: "My Journey", zh: "一路走來" })}
+      title={t({ en: ["What I’ve been part of"], zh: ["我參與過的事"] })}
+    />
 
     <ol class="timeline">
       {
@@ -28,12 +34,12 @@ import { experience } from "../data/experience";
             </div>
             <div class="card">
               <h3 class="card-title">
-                {item.organisation} <span class="role">- {item.role}</span>
+                {t(item.organisation)} <span class="role">- {t(item.role)}</span>
               </h3>
-              <p class="place">{item.place}</p>
-              <p class="summary">{item.summary}</p>
+              <p class="place">{t(item.place)}</p>
+              <p class="summary">{t(item.summary)}</p>
               <ul class="tags">
-                {item.tags.map((tag) => (
+                {t(item.tags).map((tag) => (
                   <li>{tag}</li>
                 ))}
               </ul>
@@ -251,6 +257,10 @@ import { experience } from "../data/experience";
     line-height: 1.2;
     letter-spacing: -0.01em;
     text-wrap: balance;
+
+    &:lang(zh) {
+      letter-spacing: 0;
+    }
 
     @media (max-width: 640px) {
       font-size: $font-size-24;

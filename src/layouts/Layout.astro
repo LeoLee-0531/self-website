@@ -1,13 +1,16 @@
 ---
 import { Font } from "astro:assets";
 import { introduction } from "../data/about";
+import { languages, useLocale } from "../i18n";
 import "../styles/global.css";
 
+const { t, language } = useLocale(Astro.currentLocale);
+const isChinese = language === languages.zh;
 const title = "You-Cheng Li (Leo)";
 ---
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang={language.tag}>
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
@@ -17,24 +20,47 @@ const title = "You-Cheng Li (Leo)";
 		<meta name="theme-color" content="#94897b" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
-		<meta name="description" content={introduction} />
+		<meta name="description" content={t(introduction)} />
 		<meta property="og:type" content="website" />
 		<meta property="og:title" content={title} />
-		<meta property="og:description" content={introduction} />
+		<meta property="og:description" content={t(introduction)} />
 		<Font cssVariable="--webfont-outfit" preload />
 		<Font cssVariable="--webfont-young-serif" preload />
+		{isChinese && <Font cssVariable="--webfont-noto-sans-tc" preload />}
+		{isChinese && <Font cssVariable="--webfont-noto-serif-tc" preload />}
+		{
+			// Search engines only accept full addresses here, so this waits for
+			// `site` in astro.config.mjs.
+			Astro.site &&
+				Object.values(languages).map(({ href, tag }) => (
+					<link rel="alternate" hreflang={tag} href={new URL(href, Astro.site)} />
+				))
+		}
 	</head>
 	<body>
 		<slot />
 
 		<script>
 			import "../scripts/clean-url";
+			import "../scripts/language-swap";
 			import "../scripts/section-stops";
 
 			if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) import("../scripts/section-reveals");
 		</script>
 
 		<style lang="scss">
+			// The Chinese fonts come first but hold Chinese characters only, so
+			// everything else still falls through to Outfit and Young Serif.
+			:root {
+				--type-text: var(--webfont-outfit);
+				--type-display: var(--webfont-young-serif);
+
+				&:lang(zh) {
+					--type-text: var(--webfont-noto-sans-tc), var(--webfont-outfit);
+					--type-display: var(--webfont-noto-serif-tc), var(--webfont-young-serif);
+				}
+			}
+
 			html,
 			body {
 				margin: 0;
