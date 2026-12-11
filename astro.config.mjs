@@ -26,6 +26,8 @@ const chineseFont = {
 
 // https://astro.build/config
 export default defineConfig({
+    site: 'https://leo-lee.dev',
+
     i18n: {
       defaultLocale: 'en',
       locales: ['en', 'zh'],
