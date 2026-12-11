@@ -29,7 +29,7 @@ export const experience: Experience[] = [
     place: "National Yunlin University of Science and Technology",
     logo: { src: "/assets/logos/yunnet.svg", width: 40, height: 20 },
     summary:
-      "Led the team that kept 2,000+ dorm residents online, and made their network faster and more stable by upgrading its switches.",
+      "Led the team that kept dorm residents online, and made their network faster and more stable by upgrading its switches.",
     tags: ["Network operations", "Switch configuration", "User support"],
   },
   {
