@@ -7,10 +7,12 @@ interface Props {
 
 const { className = "" } = Astro.props;
 
-const SI = (slug: string) => `https://cdn.simpleicons.org/${slug}/ffffff`;
+// The floor of the carved icons, the same colour as $carved-floor below.
+const FLOOR = "a9b0a0";
+const SI = (slug: string) => `https://cdn.simpleicons.org/${slug}/${FLOOR}`;
 
 // Inline SVG for icons not in Simple Icons
-const networkIcon = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='5' r='2'/%3E%3Ccircle cx='5' cy='19' r='2'/%3E%3Ccircle cx='19' cy='19' r='2'/%3E%3Cline x1='12' y1='7' x2='5' y2='17'/%3E%3Cline x1='12' y1='7' x2='19' y2='17'/%3E%3Cline x1='5' y1='19' x2='19' y2='19'/%3E%3C/svg%3E`;
+const networkIcon = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23${FLOOR}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='5' r='2'/%3E%3Ccircle cx='5' cy='19' r='2'/%3E%3Ccircle cx='19' cy='19' r='2'/%3E%3Cline x1='12' y1='7' x2='5' y2='17'/%3E%3Cline x1='12' y1='7' x2='19' y2='17'/%3E%3Cline x1='5' y1='19' x2='19' y2='19'/%3E%3C/svg%3E`;
 
 const icons: Record<string, string> = {
   docker: SI("docker"),
@@ -129,8 +131,8 @@ const skills: Skill[] = [
     row: 2,
     tabletCol: 6,
     tabletRow: 2,
-    mobileCol: 7,
-    mobileRow: 2,
+    mobileCol: 4,
+    mobileRow: 5,
   },
   {
     name: "Mongo",
@@ -398,7 +400,7 @@ const skillMapMobile = new Map(
     --iso-tx: clamp(200px, calc(38.1vw + 51px), 600px);
     --iso-tx-offset: 0px;
     --iso-ty: clamp(300px, calc(506px - 14.29vw), 450px);
-    --iso-ty-offset: 0px;
+    --iso-ty-offset: -14px;
     --iso-scale: 1;
     transform: translate(
         calc(var(--iso-tx) + var(--iso-tx-offset)),
@@ -444,6 +446,35 @@ const skillMapMobile = new Map(
     }
   }
 
+  // The thickness of a tile, in one flat colour. In the turned grid, left and
+  // down is the side that faces the visitor, and it catches the light.
+  @function edge($depth, $color, $from: 1) {
+    $steps: ();
+    @for $i from $from through $depth {
+      $steps: append($steps, #{-$i}px #{$i}px 0 $color, comma);
+    }
+    @return $steps;
+  }
+
+  // Icons and names are cut into the tile: the cut's far wall lies in shadow
+  // above each stroke, and the near rim catches a little light below it.
+  $carved-floor: #a9b0a0;
+
+  @mixin carved($floor, $wall, $rim) {
+    .skill-name {
+      color: $floor;
+      text-shadow:
+        0.75px -0.75px 0 $wall,
+        1.5px -1.5px 0 $wall,
+        -0.75px 0.75px 0 $rim;
+    }
+
+    .icon-wrapper {
+      filter: drop-shadow(0.75px -0.75px 0 $wall) drop-shadow(0.75px -0.75px 0 $wall)
+        drop-shadow(-0.75px 0.75px 0 $rim);
+    }
+  }
+
   // Skill icon tiles
   .skill-icon {
     position: absolute;
@@ -451,6 +482,7 @@ const skillMapMobile = new Map(
     height: 108px;
     background-color: $night-tile;
     border-radius: 20px;
+    box-shadow: edge(3, #191d18);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -459,20 +491,47 @@ const skillMapMobile = new Map(
     transition:
       transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
       background-color 0.2s ease,
-      box-shadow 0.2s ease;
+      box-shadow 0.2s ease,
+      z-index 0s var(--settle, 0.2s);
 
     &.active {
       background-color: $night-tile-active;
+      box-shadow: edge(8, #485246), edge(11, #141713, 9);
+      z-index: 0;
+      @include carved($carved-floor, #0e110d, #4f5a4c);
+
+      // Lit, the tile shines on the board and on the tiles around it. The light
+      // is drawn once and faded, a moving blur this wide would drop frames.
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: edge(8, #f9dcc0), 0 0 96px 30px rgba($apricot, 0.6);
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
     }
 
     &.active:hover {
+      --settle: 0s; // in front at once, back only when the light is out
+      z-index: 1;
       background-color: $apricot;
-      box-shadow: 0 18px 30px -14px rgba(0, 0, 0, 0.7);
+      box-shadow: edge(8, #f9dcc0);
       transform: translateX(8px) translateY(-8px);
 
-      .skill-name {
-        color: $night;
+      &::before {
+        opacity: 1;
       }
+
+      // Covers the place the tile has left, so it never slips from the pointer.
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 -8px -8px;
+      }
+
+      @include carved($night, #b37d51, #ffe6cd);
 
       img {
         filter: brightness(0);
@@ -499,7 +558,6 @@ const skillMapMobile = new Map(
       font-weight: $font-weight-medium;
       font-size: 20px;
       line-height: 32px;
-      color: $cream;
       white-space: nowrap;
 
       &.small {
