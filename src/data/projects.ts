@@ -1,41 +1,47 @@
 import type { ImageMetadata } from "astro";
 
-export type Project = {
+type Project = {
   title: string;
-  category: string;
   summary: string;
-  /** Write-up, live demo or repository. Without it the card is not clickable. */
+  /** Write-up, live demo or repository. Without it the title is not a link. */
   href?: string;
-  /** Screenshot imported from src/assets. Without it the card is text only. */
+};
+
+export type FeaturedProject = Project & {
+  category: string;
+  /** Screenshot imported from src/assets, shown full width under the text. */
   image?: ImageMetadata;
   imageAlt?: string;
 };
 
-// The first two are shown large, the next two small.
-export const projects: Project[] = [
-  {
-    title: "Medical Learning System",
-    category: "Full-stack development",
-    summary:
-      "A full-stack, enterprise-grade management platform for medical education and competency-based training.",
-  },
+export type Experiment = Project & {
+  /** Says openly how far it got. */
+  stage: string;
+};
+
+export const featured: FeaturedProject = {
+  title: "Medical Learning System",
+  category: "Full-stack development",
+  summary: "A full-stack platform for managing medical education and competency-based training.",
+};
+
+// Unfinished work. The repositories stay unlinked until they are tidied up.
+export const experiments: Experiment[] = [
   {
     title: "AI Voice Sales Agent",
-    category: "Voice AI",
+    stage: "Hackathon prototype",
     summary:
-      "A voice agent that listens to what customers need before it recommends anything. Won 1st place at an AWS Generative AI Hackathon.",
-    href: "https://github.com/LeoLee-0531/ai-voice-sales-agent",
+      "A voice agent that asks what customers need before it recommends anything. Won 1st place at an AWS Generative AI Hackathon.",
   },
   {
     title: "Smart Information Sorting",
-    category: "LINE bot",
-    summary: "Send anything to a LINE bot, and AI turns it into notes you can search and manage.",
-    href: "https://github.com/LeoLee-0531/infosort_frontend",
+    stage: "Prototype",
+    summary: "A LINE bot that explores how AI can turn saved messages into notes.",
   },
   {
     title: "Brain Age Prediction",
-    category: "Deep learning",
-    summary: "A lightweight deep learning model that estimates brain age from MRI scans.",
+    stage: "Experiment",
+    summary: "Estimating brain age from MRI scans with a lightweight deep learning model.",
   },
 ];
 

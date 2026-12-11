@@ -1,10 +1,8 @@
 ---
 import { Image } from "astro:assets";
-import { ArrowUpRight, Layers, SquareArrowOutUpRight } from "@lucide/astro";
+import { ArrowUpRight } from "@lucide/astro";
 import SectionHeader from "./SectionHeader.astro";
-import { allProjectsHref, projects } from "../data/projects";
-
-const LARGE_CARDS = 2;
+import { allProjectsHref, experiments, featured } from "../data/projects";
 ---
 
 <section class="projects" id="projects">
@@ -16,273 +14,276 @@ const LARGE_CARDS = 2;
     />
   </div>
 
-  <ul class="project-grid">
-    {
-      projects.map((project, i) => (
-        <li class:list={["cell", "card", { large: i < LARGE_CARDS, linked: project.href }]}>
-          <div class="card-text">
-            <span class="card-icon">
-              <Layers size={24} strokeWidth={2} aria-hidden="true" />
-            </span>
-            {project.href && (
-              <span class="card-arrow">
-                <ArrowUpRight size={24} strokeWidth={2} aria-hidden="true" />
-              </span>
+  <div class="project-grid">
+    <article class="band featured">
+      <div class="content-wrapper columns">
+        <div>
+          <p class="category">{featured.category}</p>
+          <h3 class="featured-title">
+            {featured.href ? (
+              <a href={featured.href} target="_blank" rel="noopener">{featured.title}</a>
+            ) : (
+              featured.title
             )}
-            <p class="card-category">{project.category}</p>
-            <h3 class="card-title">
-              {project.href ? (
-                <a class="card-link" href={project.href} target="_blank" rel="noopener">
-                  {project.title}
-                </a>
-              ) : (
-                project.title
-              )}
-            </h3>
-            <p class="card-summary">{project.summary}</p>
+          </h3>
+        </div>
+        <p class="featured-summary">{featured.summary}</p>
+        {featured.image && (
+          <div class="featured-media">
+            <Image
+              src={featured.image}
+              alt={featured.imageAlt ?? ""}
+              widths={[480, 960, 1312, 2624]}
+              sizes="(max-width: 1440px) 100vw, 1312px"
+            />
           </div>
-          {project.image && (
-            <div class="card-media">
-              <Image
-                src={project.image}
-                alt={project.imageAlt ?? ""}
-                widths={[480, 720, 1344]}
-                sizes="(max-width: 640px) 100vw, 672px"
-              />
-            </div>
-          )}
-        </li>
-      ))
-    }
-    <li class="cell view-all-cell">
-      <a class="view-all" href={allProjectsHref} target="_blank" rel="noopener">
-        View all projects
-        <SquareArrowOutUpRight size={24} strokeWidth={2} aria-hidden="true" />
-      </a>
-    </li>
-  </ul>
+        )}
+      </div>
+    </article>
+
+    <div class="band">
+      <div class="content-wrapper columns">
+        <h3 class="experiments-title">Prototypes &amp; experiments</h3>
+        <div>
+          <ul class="experiments">
+            {experiments.map((item) => (
+              <li>
+                <h4 class="experiment-title">
+                  {item.href ? (
+                    <a href={item.href} target="_blank" rel="noopener">{item.title}</a>
+                  ) : (
+                    item.title
+                  )}
+                </h4>
+                <p class="stage">{item.stage}</p>
+                <p class="experiment-summary">{item.summary}</p>
+              </li>
+            ))}
+          </ul>
+          <a class="more" href={allProjectsHref} target="_blank" rel="noopener">
+            More on GitHub
+            <ArrowUpRight size={20} strokeWidth={2.25} aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
 </section>
 
 <style lang="scss">
   $ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
   .projects {
-    --gutter: 4rem;
-    --cell-pad: 1.5rem;
-    padding: 6rem 0;
+    padding: 6rem 0 3rem;
     font-family: $font-outfit;
-
-    @media (max-width: 1024px) {
-      --gutter: 2rem;
-      --cell-pad: 1rem;
-    }
   }
 
   .content-wrapper {
     max-width: 1440px;
     margin: 0 auto;
-    padding: 0 var(--gutter);
-  }
-
-  // The hairlines are the grid's own colour showing through 1px gaps.
-  .project-grid {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 1px;
-    max-width: 1440px;
-    margin: 0 auto;
-    padding: 1px 0;
-    list-style: none;
-    background-color: $night-line;
-
-    @media (min-width: 1441px) {
-      padding: 1px;
-    }
-  }
-
-  .cell {
-    grid-column: span 2;
-    padding: var(--cell-pad);
-    background-color: $night;
-
-    &.large {
-      grid-column: span 3;
-    }
+    padding: 0 4rem;
 
     @media (max-width: 1024px) {
-      grid-column: span 3;
-
-      &.view-all-cell {
-        grid-column: 1 / -1;
-      }
+      padding: 0 2rem;
     }
+  }
+
+  .band {
+    padding: 4rem 0;
+    border-top: 1px solid $night-line;
 
     @media (max-width: 640px) {
-      &,
-      &.large {
-        grid-column: 1 / -1;
-      }
+      padding: 3rem 0;
     }
   }
 
-  // ---- cards ---------------------------------------------------------------
+  // The same two columns as the About section.
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 3rem 4rem;
 
-  .card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    padding-top: 2.5rem;
-    transition: background-color 0.3s $ease-out-expo;
+    @media (max-width: 1024px) {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 1.5rem;
+    }
   }
 
-  // Text lines up with the section heading; the frame runs wider.
-  .card-text {
-    padding: 0 calc(var(--gutter) - var(--cell-pad)) 2rem;
-  }
-
-  .card-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 4px;
-    background-color: $night-tile-active;
-    color: $cream;
-  }
-
-  // Marks the cards that open something.
-  .card-arrow {
-    position: absolute;
-    top: 2.5rem;
-    right: var(--gutter);
-    color: $stone-71;
+  a {
+    color: inherit;
+    text-decoration: none;
     transition: color 0.25s $ease-out-expo;
+
+    &:hover {
+      color: $apricot;
+    }
+
+    &:focus-visible {
+      border-radius: 2px;
+      outline: 3px solid $apricot;
+      outline-offset: 3px;
+    }
   }
 
-  .card-category {
-    margin: 1.5rem 0 0;
+  // ---- featured ------------------------------------------------------------
+
+  .featured {
+    padding: 5rem 0;
+    background-color: $night-panel;
+
+    @media (max-width: 640px) {
+      padding: 3.5rem 0;
+    }
+  }
+
+  .category {
+    margin: 0 0 0.5rem;
     color: $cream-muted;
     font-size: $font-size-14;
     font-weight: $font-weight-medium;
     line-height: $line-height-20;
   }
 
-  .card-title {
-    margin: 0.5rem 0 0;
+  .featured-title {
+    margin: 0;
     color: $cream;
     font-family: $font-display;
-    font-size: 1.875rem;
+    font-size: $font-size-36;
     font-weight: 400;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
     text-wrap: balance;
+
+    @media (max-width: 640px) {
+      font-size: 1.875rem;
+    }
   }
 
-  .card-summary {
+  // Starts level with the title, below the small label beside it.
+  .featured-summary {
+    max-width: 32em;
+    margin: 0;
+    padding-top: 1.875rem;
+    color: $cream;
+    font-size: $font-size-24;
+    line-height: 1.5;
+    text-wrap: pretty;
+
+    @media (max-width: 1024px) {
+      padding-top: 0;
+    }
+
+    @media (max-width: 640px) {
+      font-size: $font-size-20;
+      line-height: 1.6;
+    }
+  }
+
+  .featured-media {
+    grid-column: 1 / -1;
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: $night-tile;
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+  }
+
+  // ---- prototypes and experiments ------------------------------------------
+
+  .experiments-title {
+    margin: 0;
+    color: $stone-71;
+    font-family: inherit;
+    font-size: $font-size-18;
+    font-weight: $font-weight-medium;
+    line-height: $line-height-28;
+  }
+
+  .experiments {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: baseline;
+      column-gap: 2rem;
+      padding: 1.5rem 0;
+      border-top: 1px solid $night-line;
+
+      &:first-child {
+        padding-top: 0;
+        border-top: 0;
+      }
+    }
+  }
+
+  .experiment-title {
+    margin: 0;
+    color: $cream;
+    font-family: $font-display;
+    font-size: $font-size-24;
+    font-weight: 400;
+    line-height: 1.3;
+
+    @media (max-width: 640px) {
+      font-size: $font-size-20;
+    }
+  }
+
+  .stage {
+    margin: 0;
+    color: $stone-71;
+    font-size: $font-size-16;
+    line-height: $line-height-26;
+
+    @media (max-width: 640px) {
+      grid-column: 1;
+      margin-top: 0.25rem;
+    }
+  }
+
+  .experiment-summary {
+    grid-column: 1;
     max-width: 34rem;
-    margin: 1rem 0 0;
+    margin: 0.5rem 0 0;
     color: $cream-muted;
     font-size: $font-size-16;
     line-height: $line-height-26;
     text-wrap: pretty;
   }
 
-  .card-media {
-    aspect-ratio: 672 / 387;
-    margin-top: auto;
-    border-radius: 8px;
-    overflow: hidden;
-    background-color: $night-panel;
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top;
-      transition: transform 0.6s $ease-out-expo;
-    }
-  }
-
-  // The whole card is the click target, the title stays the accessible name.
-  .card-link {
-    color: inherit;
-    text-decoration: none;
-    transition: color 0.25s $ease-out-expo;
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-    }
-
-    &:focus-visible {
-      outline: none;
-
-      &::after {
-        outline: 3px solid $apricot;
-        outline-offset: -3px;
-      }
-    }
-  }
-
-  .linked:hover {
-    background-color: $night-panel;
-
-    .card-link,
-    .card-arrow {
-      color: $apricot;
-    }
-
-    .card-media img {
-      transform: scale(1.02);
-    }
-  }
-
-  // ---- view all ------------------------------------------------------------
-
-  .view-all {
-    display: flex;
+  .more {
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 0.625rem;
-    height: 100%;
-    min-height: 7rem;
-    border-radius: 12px;
-    background-color: $apricot;
-    color: $night;
-    font-size: $font-size-20;
-    font-weight: 600;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding: 0.5rem 0;
+    color: $cream;
+    font-size: $font-size-18;
+    font-weight: $font-weight-medium;
     line-height: $line-height-28;
-    text-decoration: none;
-    transition: background-color 0.25s $ease-out-expo;
 
     :global(svg) {
       transition: transform 0.35s $ease-out-expo;
     }
 
-    &:hover {
-      background-color: $cream;
-
-      :global(svg) {
-        transform: translate(2px, -2px);
-      }
-    }
-
-    &:focus-visible {
-      outline: 3px solid $cream;
-      outline-offset: 3px;
+    &:hover :global(svg) {
+      transform: translate(2px, -2px);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .card-media img,
-    .view-all :global(svg) {
+    .more :global(svg) {
       transition: none;
     }
 
-    .linked:hover .card-media img,
-    .view-all:hover :global(svg) {
+    .more:hover :global(svg) {
       transform: none;
     }
   }
