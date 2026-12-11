@@ -33,7 +33,7 @@ export const experience: Experience[] = [
     tags: ["Network operations", "Switch configuration", "User support"],
   },
   {
-    period: "2023/08 - 2024/07",
+    period: "2023/09 - 2024/08",
     organisation: "Google Developer Group on Campus (GDGoC)",
     role: "Lead",
     place: "National Yunlin University of Science and Technology",
