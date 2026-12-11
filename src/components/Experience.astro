@@ -159,14 +159,19 @@ import { experience } from "../data/experience";
       flex: 1;
       width: 2px;
       background-color: $night-line;
+      transform-origin: top;
     }
 
+    // src/scripts/section-reveals.ts raises --line from 0 to 1 while scrolling:
+    // first the part above the logo grows, then the part below it.
     &::before {
       margin: calc(var(--row-gap) / -2) 0 10px;
+      transform: scaleY(clamp(0, var(--line, 1) * 2, 1));
     }
 
     &::after {
       margin: 10px 0 calc(var(--row-gap) / -2);
+      transform: scaleY(clamp(0, var(--line, 1) * 2 - 1, 1));
     }
 
     @media (max-width: 1024px) {
@@ -179,6 +184,7 @@ import { experience } from "../data/experience";
 
       &::after {
         margin-bottom: calc(10px - var(--row-gap));
+        transform: scaleY(var(--line, 1));
       }
     }
 

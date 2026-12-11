@@ -16,8 +16,8 @@ const { badge, title, description } = Astro.props;
   <h2 class="title">
     {title.map((line, i) => (
       <>
-        {i > 0 && <br />}
-        {line}
+        {i > 0 && " "}
+        <span class="line"><span>{line}</span></span>
       </>
     ))}
   </h2>
@@ -53,6 +53,19 @@ const { badge, title, description } = Astro.props;
 
     @media (max-width: 1024px) {
       font-size: $font-size-36;
+    }
+  }
+
+  // The edge each line rises from, see src/scripts/section-reveals.ts. The
+  // padding leaves room for descenders.
+  .line {
+    display: block;
+    margin-bottom: -0.2em;
+    padding-bottom: 0.2em;
+    overflow: hidden;
+
+    > span {
+      display: block;
     }
   }
 
