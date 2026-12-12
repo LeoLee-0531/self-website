@@ -252,7 +252,8 @@ const elsewhere = [
 
   // ---- name ----------------------------------------------------------------
 
-  // The name is 6.41em wide, so this size fits it between the gutters. The box
+  // The name is 6.41em wide, so this size fits it between the gutters of the
+  // content above, which stops growing at 1440px. The box
   // ends above the baseline: the page closes over the foot of the letters.
   // Scrolling past the end pulls the page up by --pull and uncovers the rest.
   // It leaves out the comma, which that cut would reduce to a speck.
@@ -262,7 +263,7 @@ const elsewhere = [
     overflow: clip;
     color: $stone-60;
     font-family: $font-display;
-    font-size: calc((100cqi - 2 * var(--gutter)) / 6.41);
+    font-size: calc((min(100cqi, 1440px) - 2 * var(--gutter)) / 6.41);
     letter-spacing: -0.03em;
     line-height: 1;
     text-align: center;
