@@ -276,7 +276,19 @@ const count = String(screens.length);
     position: relative;
     height: 40rem;
     overflow: hidden;
-    mask-image: linear-gradient(to right, transparent, #000 22%);
+    // Eased stops: a straight ramp shows a line where it ends.
+    mask-image: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 0) 0.0%,
+      rgba(0, 0, 0, 0.043) 4.0%,
+      rgba(0, 0, 0, 0.156) 8.0%,
+      rgba(0, 0, 0, 0.316) 12.0%,
+      rgba(0, 0, 0, 0.500) 16.0%,
+      rgba(0, 0, 0, 0.684) 20.0%,
+      rgba(0, 0, 0, 0.844) 24.0%,
+      rgba(0, 0, 0, 0.957) 28.0%,
+      rgba(0, 0, 0, 1) 32.0%
+    );
     // Up and down belongs to the page; sideways moves the wall.
     touch-action: pan-y;
 
@@ -284,7 +296,18 @@ const count = String(screens.length);
       --tile: clamp(18rem, 60vw, 38rem);
 
       height: clamp(24rem, 60vw, 38rem);
-      mask-image: linear-gradient(to bottom, transparent, #000 30%);
+      mask-image: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0.0%,
+        rgba(0, 0, 0, 0.043) 4.5%,
+        rgba(0, 0, 0, 0.156) 9.0%,
+        rgba(0, 0, 0, 0.316) 13.5%,
+        rgba(0, 0, 0, 0.500) 18.0%,
+        rgba(0, 0, 0, 0.684) 22.5%,
+        rgba(0, 0, 0, 0.844) 27.0%,
+        rgba(0, 0, 0, 0.957) 31.5%,
+        rgba(0, 0, 0, 1) 36.0%
+      );
     }
   }
 
