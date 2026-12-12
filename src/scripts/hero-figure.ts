@@ -294,7 +294,10 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
 
   function measureTravel() {
     const longest = document.documentElement.scrollHeight - window.innerHeight;
-    travel = desk && deskQuery.matches && !reducedMotion ? Math.min(window.innerHeight * DESK.travel, longest) : 0;
+    // On tall screens the move would outlast the Hero, and the stage would cover
+    // the top of the next section.
+    const room = scrollRoot.offsetHeight - stage.offsetHeight;
+    travel = desk && deskQuery.matches && !reducedMotion ? Math.min(window.innerHeight * DESK.travel, longest, room) : 0;
     scrollRoot.style.setProperty("--hero-travel", `${Math.round(travel)}px`);
   }
 
