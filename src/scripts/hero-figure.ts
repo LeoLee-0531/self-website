@@ -6,6 +6,7 @@ import {
   Group,
   HemisphereLight,
   Matrix4,
+  MeshBasicMaterial,
   Mesh,
   MeshStandardMaterial,
   NeutralToneMapping,
@@ -15,6 +16,8 @@ import {
   Scene,
   SRGBColorSpace,
   Vector3,
+  SpotLight,
+  CanvasTexture,
   WebGLRenderer,
   Vector4,
   type Object3D,
@@ -67,15 +70,20 @@ const BREATH_OUT = 2.4;
 const BREATH_REST = 0.5;
 // Middle of a cord end, mirrored for the other one. A few of its triangles sit
 // in the model's skin meshes, so it moves as one piece wherever they are.
-const CORD_END = new Vector3(0.057, 0.222, 0.197);
+const CORD_END = new Vector3(0.055, 0.222, 0.2);
 // Blinking: each upper lid is a skin shell just outside its eyeball that turns
 // down about the eye's centre. Angles are the lid edge's drop below the eye's
 // horizon, in degrees, measured on this model: the opening runs from 10° above
-// to 26° below. Open, the lid hides under the brow skin. Shut, its edge sits
+// to 20° below. Open, the lid hides under the brow skin. Shut, its edge sits
 // 1° to 2° under the lower lid all along, so the lash line shows on the lower
 // lid and the corners are covered. Measure again if the model changes.
-const LID_OPEN = -14;
-const LID_SHUT = 28;
+const LID_OPEN = -15;
+const LID_SHUT = 22;
+// Like a real one, the upper lid follows the eye down, degree for degree, once
+// the eye turns more than this many degrees down in the head. At rest the eyes
+// already look 3° down, to the low camera, and a wandering glance adds up to
+// 4°; up to here the lid stays hidden, so the resting face is unchanged.
+const LID_FOLLOW_FROM = 7.5;
 // Lid shell radius, in eyeball radii: outside the painted lid shadow (1.011),
 // under the skin around the opening.
 const LID_RADIUS = 1.03;
@@ -85,7 +93,14 @@ const LID_TEXTURE_SQUEEZE = 0.6;
 // Shading over the texture, by degrees above the edge: the lash line (its
 // width varies a little along the lid), a darker rim, then the shade where
 // the lid meets the brow skin. The corners darken too, where it curves away.
-const LID_LASH = { width: 2.2, vary: 1.2, shade: [0.08, 0.075, 0.08] };
+const LID_LASH = { width: 3, vary: 1.2, shade: [0.08, 0.075, 0.08] };
+// The lid's edge droops this many degrees more towards the corners, so it
+// arcs like the eye opening. More would show at the corners while open.
+const LID_ARC = 4;
+// The shadow the lid's edge casts on the eyeball once it comes down: its
+// darkness right under the edge, fading out over this many degrees, and how
+// far the lid must have come down, in degrees, for it to show in full.
+const LID_SHADOW = { darkness: 0.45, depth: 5, from: 4 };
 const LID_SHADE: [number, number][] = [
   [4, 0.9],
   [9, 1],
@@ -100,6 +115,30 @@ const BLINK_OPEN = 0.2;
 // as a pair.
 const BLINK_GAP = { min: 2.5, max: 6.5 };
 const DOUBLE_BLINK = { chance: 0.15, gap: 0.12 };
+// While the pointer rests or is away, the eyes wander in small quick jumps, as
+// eyes do over a face; the head stays. Angles in radians: 1.8° to 4.6° to
+// either side, up to 1.4° up and 4° down, often back to the middle. Jumps come
+// 0.6 to 2.2 seconds apart once the pointer has been still for a second, and
+// each settles in about 60 ms.
+const GLANCE = {
+  yaw: 0.08,
+  up: 0.025,
+  down: 0.07,
+  home: 0.35,
+  gap: { min: 0.6, max: 2.2 },
+  still: 1,
+  speed: 50,
+};
+// Now and then the glance is a longer look aside, 7° to 11° and a little
+// down, and the next jump comes back. The head follows each glance slowly,
+// by this share, while the eyes stay on the spot: eyes lead, the head turns
+// after them over about a second, as people look around.
+const LOOK_ASIDE = { chance: 0.25, yaw: { min: 0.12, max: 0.19 }, down: 0.05, hold: { min: 1.6, max: 3 } };
+const HEAD_FOLLOW = { glance: 0.25, look: 0.55, speed: 2.5 };
+// The head also nods and tilts a little over several seconds, as weight
+// shifts while standing. Radians.
+const IDLE_NOD = 0.012;
+const IDLE_TILT = 0.014;
 // The figure is alive from its first frame, and takes this long to follow the
 // pointer at full speed, so the head never snaps. In seconds.
 const WAKE_TIME = 0.6;
@@ -124,9 +163,23 @@ const POINTER_DEPTH = 0.5;
 // 1 crosses the eyes fully on a near pointer, 0 keeps them parallel.
 const VERGENCE = 0.5;
 
-// The key light dims with the room.
-const KEY_LIGHT = 2.2;
-const KEY_LIGHT_DESK = 1.7;
+// Afternoon sun through a window: a warm key with crisp shadows, so the
+// glasses and fringe draw on the face, and a cool sky fill in the shade. Both
+// dim with the room.
+const KEY_LIGHT = 2.6;
+const KEY_LIGHT_DESK = 2;
+// Light through the leaves of a tree outside the window: a spot from the
+// key's side through a dappled cookie. Its narrow cone keeps the patches
+// smaller than the face.
+const LEAF_LIGHT = 7.5;
+const LEAF_CONE = 0.12;
+// The leaves sway in the wind, by up to this many metres at the figure, with
+// slower gusts.
+const LEAF_SWAY = 0.03;
+// Now and then a cloud crosses the sun: it dims the light to this share and
+// softens the shadows, over CLOUD_TIME seconds, 8 to 18 seconds apart.
+const CLOUD = { dim: 0.45, soften: 5, time: 6.8, gap: { min: 8, max: 18 } };
+const SHADOW_SOFTNESS = 2;
 
 const FOV = 28;
 const DPR_CAP = 2;
@@ -184,6 +237,36 @@ function breathAt(time: number) {
 }
 
 /** How far shut the lids are, 0 to 1, a given time into a blink. */
+/**
+ * Sunlight through leaves: soft bright patches on a dim field, the same every
+ * visit.
+ */
+function leafCookie() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const g = canvas.getContext("2d")!;
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, 512, 512);
+  g.filter = "blur(5px)";
+  g.fillStyle = "rgba(255, 255, 255, 0.12)";
+  g.fillRect(0, 0, 512, 512);
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = `rgba(255, 255, 255, ${0.7 + random() * 0.3})`;
+    g.beginPath();
+    g.ellipse(random() * 512, random() * 512, 12 + random() * 30, 8 + random() * 16, random() * Math.PI, 0, Math.PI * 2);
+    g.fill();
+  }
+  return new CanvasTexture(canvas);
+}
+
+/** How far a cloud covers the sun, 0 to 1, this many seconds after it starts. */
+function cloudAt(time: number) {
+  const t = time / CLOUD.time;
+  return smoothstep(0, 0.32, t) * (1 - smoothstep(0.62, 1, t));
+}
+
 function blinkAt(time: number) {
   if (time < BLINK_CLOSE) return (time / BLINK_CLOSE) ** 2;
   if (time < BLINK_CLOSE + BLINK_HOLD) return 1;
@@ -289,7 +372,8 @@ function makeLid(eye: Object3D, face: Mesh, material: MeshStandardMaterial) {
     for (let c = 0; c <= columns; c++) {
       // From one side of the eye, across the front, to the other.
       const across = (c / columns) * Math.PI;
-      direction(across, (row * Math.PI) / 180).multiplyScalar(radius);
+      const droop = LID_ARC * (1 - Math.sin(across));
+      direction(across, ((row - droop * (1 - row / 90)) * Math.PI) / 180).multiplyScalar(radius);
       positions.push(v.x, v.y, v.z);
       // Where this point of the skin sits while the lid is open.
       direction(across, (row * LID_TEXTURE_SQUEEZE * Math.PI) / 180)
@@ -326,7 +410,42 @@ function makeLid(eye: Object3D, face: Mesh, material: MeshStandardMaterial) {
   lid.receiveShadow = true;
   lid.frustumCulled = false;
   head.add(lid);
-  return lid;
+
+  // The edge's shadow: a dark band on the eyeball just under the edge, between
+  // the eyeball's painted shading and the lid.
+  const band: number[] = [];
+  const bandAlpha: number[] = [];
+  const bandIndex: number[] = [];
+  const bandRows = [0, 1, 2.5, 4, LID_SHADOW.depth];
+  const bandRadius = eyeRadius * 1.02;
+  for (const below of bandRows) {
+    for (let c = 0; c <= columns; c++) {
+      const across = (c / columns) * Math.PI;
+      const droop = LID_ARC * (1 - Math.sin(across));
+      direction(across, (-(below + droop) * Math.PI) / 180).multiplyScalar(bandRadius);
+      band.push(v.x, v.y, v.z);
+      bandAlpha.push(0, 0, 0, (1 - smoothstep(0, LID_SHADOW.depth, below)) * Math.sin(across));
+    }
+  }
+  for (let r = 0; r < bandRows.length - 1; r++) {
+    for (let c = 0; c < columns; c++) {
+      const a = r * (columns + 1) + c;
+      const b = a + columns + 1;
+      bandIndex.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const shadowGeometry = new BufferGeometry();
+  shadowGeometry.setAttribute("position", new Float32BufferAttribute(band, 3));
+  shadowGeometry.setAttribute("color", new Float32BufferAttribute(bandAlpha, 4));
+  shadowGeometry.setIndex(bandIndex);
+  const shadow = new Mesh(
+    shadowGeometry,
+    new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, opacity: 0 }),
+  );
+  shadow.frustumCulled = false;
+  shadow.visible = false;
+  lid.add(shadow);
+  return { lid, shadow };
 }
 
 /**
@@ -406,14 +525,14 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   const scene = new Scene();
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.42;
+  scene.environmentIntensity = 0.4;
   pmrem.dispose();
 
-  // Warm key from the upper left, stone bounce, and a cool rim that lifts the
-  // dark hair off the background.
-  scene.add(new HemisphereLight(new Color("#fff3e2"), new Color("#8d8172"), 0.75));
+  // Sun from the upper left, sky fill and a warm bounce off the floor, and a
+  // warm rim that lifts the dark hair off the background.
+  scene.add(new HemisphereLight(new Color("#e6eef5"), new Color("#7d6a58"), 0.75));
 
-  const key = new DirectionalLight(new Color("#fff0df"), KEY_LIGHT);
+  const key = new DirectionalLight(new Color("#ffe2bd"), KEY_LIGHT);
   key.position.set(-1.5, 2.1, 2.3);
   key.target.position.set(0, 0.55, 0);
   key.castShadow = true;
@@ -424,14 +543,26 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   key.shadow.camera.right = 0.7;
   key.shadow.camera.top = 0.7;
   key.shadow.camera.bottom = -0.9;
-  key.shadow.radius = 5;
+  key.shadow.radius = SHADOW_SOFTNESS;
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.004;
   scene.add(key, key.target);
 
-  const rim = new DirectionalLight(new Color("#bcd3da"), 2.4);
+  const rim = new DirectionalLight(new Color("#ffe0b8"), 2);
   rim.position.set(1.9, 1.5, -1.5);
   scene.add(rim);
+
+  const leaves = new SpotLight(new Color("#ffd59c"), LEAF_LIGHT, 8, LEAF_CONE, 0.5, 0);
+  leaves.position.copy(key.position);
+  leaves.target.position.copy(key.target.position);
+  leaves.map = leafCookie();
+  // The cookie is drawn through the light's shadow map.
+  leaves.castShadow = true;
+  leaves.shadow.mapSize.set(1024, 1024);
+  leaves.shadow.bias = -0.0004;
+  leaves.shadow.normalBias = 0.004;
+  leaves.shadow.radius = 1.5;
+  scene.add(leaves, leaves.target);
 
   const figure = new Group();
   scene.add(figure);
@@ -450,10 +581,17 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   const aim = new Vector3();
   const ray = new Vector3();
   const breath = { value: 0 };
-  const lids: Mesh[] = [];
+  const lids: { lid: Mesh; shadow: Mesh }[] = [];
   // In seconds of the figure's own clock; the opening frame is always open-eyed.
   let blinkStart = -Infinity;
   let nextBlink = nextBlinkGap();
+  let cloudStart = -Infinity;
+  let nextCloud = lerp(CLOUD.gap.min, CLOUD.gap.max, Math.random());
+  // Where the eyes have wandered to, and where they are jumping, in radians.
+  const glance = { x: 0, y: 0, toX: 0, toY: 0, headX: 0, headY: 0, toHeadX: 0, toHeadY: 0, back: false };
+  let nextGlance = GLANCE.gap.max;
+  let pointerMoved = false;
+  let sinceMove = Infinity;
   let scroll = 0;
   // Scroll distance of the move behind the card, 0 when there is none.
   let travel = 0;
@@ -568,7 +706,23 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   function step(dt: number, opening = false) {
     const k = easeInOut(scroll);
     const view = applyCamera(k);
-    key.intensity = lerp(KEY_LIGHT, KEY_LIGHT_DESK, k);
+    const room = lerp(1, KEY_LIGHT_DESK / KEY_LIGHT, k);
+    if (!reducedMotion && !opening && elapsed >= nextCloud) {
+      cloudStart = elapsed;
+      nextCloud = elapsed + CLOUD.time + lerp(CLOUD.gap.min, CLOUD.gap.max, Math.random());
+    }
+    const cloud = cloudAt(elapsed - cloudStart);
+    key.intensity = KEY_LIGHT * room * (1 - CLOUD.dim * cloud);
+    key.shadow.radius = SHADOW_SOFTNESS + CLOUD.soften * cloud;
+    leaves.intensity = LEAF_LIGHT * room * (1 - 1.3 * CLOUD.dim * cloud);
+    if (!reducedMotion) {
+      const t = elapsed;
+      const gust = 0.55 + 0.45 * Math.sin(t * 0.45) * Math.sin(t * 0.17 + 1);
+      const swayX = Math.sin(t * 1.3) + 0.6 * Math.sin(t * 2.9 + 1) + 0.3 * Math.sin(t * 5.3 + 2);
+      const swayY = Math.sin(t * 1.1 + 2) + 0.5 * Math.sin(t * 3.4);
+      leaves.target.position.set(key.target.position.x + LEAF_SWAY * swayX * gust, key.target.position.y + 0.6 * LEAF_SWAY * swayY * gust, key.target.position.z);
+      leaves.target.updateMatrixWorld();
+    }
     if (!head || eyes.length === 0) return false;
 
     const idle = reducedMotion ? 0 : easeInOut(clamp01(elapsed / IDLE_EASE_IN));
@@ -584,7 +738,41 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
       nextBlink = elapsed + nextBlinkGap();
     }
     const shut = blinkAt(elapsed - blinkStart);
-    for (const lid of lids) lid.rotation.x = (lerp(LID_OPEN, LID_SHUT, shut) * Math.PI) / 180;
+
+    if (pointerMoved) sinceMove = 0;
+    else sinceMove += dt;
+    pointerMoved = false;
+    const wander = !reducedMotion && !opening && (pointer === null || sinceMove > GLANCE.still);
+    if (!wander) {
+      glance.toX = glance.toY = glance.toHeadX = glance.toHeadY = 0;
+      glance.back = false;
+      nextGlance = elapsed + GLANCE.gap.min;
+    } else if (elapsed >= nextGlance) {
+      const home = glance.back || Math.random() < GLANCE.home;
+      const aside = !home && Math.random() < LOOK_ASIDE.chance;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      if (home) {
+        glance.toX = glance.toY = 0;
+      } else if (aside) {
+        glance.toX = side * lerp(LOOK_ASIDE.yaw.min, LOOK_ASIDE.yaw.max, Math.random());
+        glance.toY = lerp(0, LOOK_ASIDE.down, Math.random());
+      } else {
+        glance.toX = side * GLANCE.yaw * lerp(0.4, 1, Math.random());
+        glance.toY = lerp(-GLANCE.up, GLANCE.down, Math.random());
+      }
+      const share = aside ? HEAD_FOLLOW.look : HEAD_FOLLOW.glance;
+      glance.toHeadX = glance.toX * share;
+      glance.toHeadY = glance.toY * share;
+      glance.back = aside;
+      const hold = aside ? LOOK_ASIDE.hold : GLANCE.gap;
+      nextGlance = elapsed + lerp(hold.min, hold.max, Math.random());
+    }
+    glance.x = damp(glance.x, glance.toX, GLANCE.speed, dt);
+    glance.y = damp(glance.y, glance.toY, GLANCE.speed, dt);
+    glance.headX = damp(glance.headX, glance.toHeadX, HEAD_FOLLOW.speed, dt);
+    glance.headY = damp(glance.headY, glance.toHeadY, HEAD_FOLLOW.speed, dt);
+    const nod = idle * IDLE_NOD * (Math.sin(elapsed * 0.37 + 1) + 0.5 * Math.sin(elapsed * 0.83));
+    const tilt = idle * IDLE_TILT * (Math.sin(elapsed * 0.29 + 2) + 0.4 * Math.sin(elapsed * 0.71));
     pose.body = settle(pose.body, DESK_BODY_YAW * k, 5);
     figure.rotation.y = pose.body;
     figure.updateMatrixWorld();
@@ -612,15 +800,16 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     // Head: its share of the turn, then whatever is left over for the eyes.
     const wantYaw = Math.atan2(look.x, depth);
     const wantPitch = Math.atan2(-look.y, Math.hypot(look.x, depth));
-    let headYaw = DESK_BODY_YAW * k + wantYaw * HEAD_SHARE_YAW + sway;
+    // A wandering glance turns the head too; the eyes below keep their spot.
+    let headYaw = DESK_BODY_YAW * k + wantYaw * HEAD_SHARE_YAW + sway + glance.headX;
     headYaw += wantYaw - headYaw - clampAbs(wantYaw - headYaw, EYE_MAX_YAW);
     // The eyes alone drop to the camera; the head only helps past their limits.
     const eyePitch = Math.atan2(-look.y - toCamera, Math.hypot(look.x, depth));
-    let headPitch = HEAD_REST_PITCH * (1 - k) + wantPitch * HEAD_SHARE_PITCH;
+    let headPitch = HEAD_REST_PITCH * (1 - k) + wantPitch * HEAD_SHARE_PITCH + glance.headY + nod;
     headPitch += eyePitch - headPitch - clampEyePitch(eyePitch - headPitch);
     pose.yaw = settle(pose.yaw, clampAbs(headYaw - pose.body, HEAD_MAX_YAW), 5);
     pose.pitch = settle(pose.pitch, clampAbs(headPitch, HEAD_MAX_PITCH), 5);
-    head.rotation.set(pose.pitch, pose.yaw, 0, "YXZ");
+    head.rotation.set(pose.pitch, pose.yaw, tilt, "YXZ");
     head.updateMatrixWorld();
     readEyeCentre();
 
@@ -633,10 +822,19 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     for (const eye of eyes) {
       ray.copy(aim).sub(eyeCentre);
       ray.x += (eyeCentre.x - eye.position.x) * pose.vergence;
-      const yaw = clampAbs(Math.atan2(ray.x, ray.z), EYE_MAX_YAW);
-      const pitch = clampEyePitch(Math.atan2(-ray.y, Math.hypot(ray.x, ray.z)));
+      const yaw = clampAbs(Math.atan2(ray.x, ray.z) + glance.x, EYE_MAX_YAW);
+      const pitch = clampEyePitch(Math.atan2(-ray.y, Math.hypot(ray.x, ray.z)) + glance.y);
       eye.rotation.set(pitch, yaw, 0, "YXZ");
     }
+    // Each lid rests where its eye lets it, and a blink shuts it from there.
+    lids.forEach(({ lid, shadow }, i) => {
+      const open = LID_OPEN + Math.max(0, (eyes[i].rotation.x * 180) / Math.PI - LID_FOLLOW_FROM);
+      const angle = lerp(open, LID_SHUT, shut);
+      lid.rotation.x = (angle * Math.PI) / 180;
+      const material = shadow.material as MeshBasicMaterial;
+      material.opacity = LID_SHADOW.darkness * smoothstep(0, LID_SHADOW.from, angle - LID_OPEN);
+      shadow.visible = material.opacity > 0;
+    });
 
     // The idle motion needs every frame; a reduced-motion pose only renders on change.
     return !reducedMotion;
@@ -667,6 +865,7 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   function onPointerMove(event: PointerEvent) {
     if (event.pointerType === "touch") return;
     pointer = { x: event.clientX, y: event.clientY };
+    pointerMoved = true;
     requestFrame();
   }
 
@@ -700,9 +899,9 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
         const mesh = child as Mesh;
         if (mesh.isMesh) {
           const material = mesh.material as MeshStandardMaterial;
-          // Lenses and the painted lid shadow are see-through.
-          // A thin frame only leaves broken scratches in the shadow map.
-          mesh.castShadow = !material.transparent && material.name !== "metal";
+          // Lenses and the painted lid shadow are see-through. The frame casts
+          // the thin shadow sunlit glasses draw on a face.
+          mesh.castShadow = !material.transparent;
           mesh.receiveShadow = !material.transparent;
           // Bounds are measured in the resting pose; the figure is always in view.
           mesh.frustumCulled = false;
