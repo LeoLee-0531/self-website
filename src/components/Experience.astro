@@ -219,10 +219,29 @@ const { t } = useLocale(Astro.currentLocale);
     height: var(--logo);
     border-radius: 12px;
     background-color: $cream;
+    transition:
+      transform 0.3s ease,
+      box-shadow 0.3s ease;
 
     @media (max-width: 640px) {
       img {
         transform: scale(0.8);
+      }
+    }
+  }
+
+  // Pointing at a place lifts its card and rings its logo in apricot.
+  @media (hover: hover) {
+    .entry:hover {
+      .card {
+        border-color: rgba($apricot, 0.45);
+        background-color: rgba($night-panel, 0.85);
+        transform: translateY(-4px);
+      }
+
+      .logo {
+        box-shadow: 0 0 0 4px rgba($apricot, 0.35);
+        transform: scale(1.06);
       }
     }
   }
@@ -235,6 +254,10 @@ const { t } = useLocale(Astro.currentLocale);
     border-radius: 12px;
     // Lets the shapes behind show through, as in the design.
     background-color: rgba($night-panel, 0.6);
+    transition:
+      transform 0.3s ease,
+      border-color 0.3s ease,
+      background-color 0.3s ease;
 
     @media (max-width: 1024px) {
       grid-column: 2;

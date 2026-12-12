@@ -1,7 +1,7 @@
 // Lights each section once, as the visitor arrives. Everything is visible
 // without this script: it only hides what is still below the window.
 
-import { inView, scroll, stagger } from "motion";
+import { inView, scroll, spring, stagger } from "motion";
 import { animate } from "motion/mini";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -138,16 +138,76 @@ function projects() {
   );
 }
 
-// The line grows with the scroll, from one place to the next. The logos stay
-// whole: the visitor may stop anywhere.
+// The line grows with the scroll, from one place to the next. Each place then
+// arrives in turn: the logo sets down on the line, the dates slide in towards
+// it, the card rises and its tags follow. Places that arrive together take turns.
 function journey() {
-  for (const entry of all(".timeline .entry")) {
+  let next = 0; // when the next place may start, in ms
+  let arrived: { order: number; start: (wait: number) => void }[] = [];
+  // Places seen in the same frame start from the top down, whatever order the
+  // browser reports them in.
+  const queue = (order: number, start: (wait: number) => void) => {
+    if (!arrived.length)
+      requestAnimationFrame(() => {
+        for (const place of arrived.sort((a, b) => a.order - b.order)) {
+          const now = performance.now();
+          place.start(Math.max(0, next - now) / 1000);
+          next = Math.max(now, next) + 180;
+        }
+        arrived = [];
+      });
+    arrived.push({ order, start });
+  };
+
+  all(".timeline .entry").forEach((entry, order) => {
     const track = entry.querySelector<HTMLElement>(".track");
-    if (!track) continue;
+    if (!track) return;
     scroll((progress: number) => track.style.setProperty("--line", progress.toFixed(3)), {
       target: entry,
       offset: ["start 0.8", "end 0.8"],
     });
+
+    if (!isBelow(entry)) return;
+    const logo = entry.querySelector<HTMLElement>(".logo");
+    const period = entry.querySelector<HTMLElement>(".period");
+    const card = entry.querySelector<HTMLElement>(".card");
+    const tags = all(".tags li", entry);
+    const parts = [logo, period, card, ...tags].filter((part): part is HTMLElement => !!part);
+    for (const part of parts) part.style.opacity = "0";
+    inView(
+      entry,
+      () =>
+        queue(order, (wait) => {
+          const rise = (from: string) => ({ opacity: [0, 1], transform: [from, "none"] });
+          const moves = [
+            logo && animate(logo, rise("scale(0.6)"), { type: spring, bounce: 0.4, duration: 0.6, delay: wait }),
+            period && animate(period, rise("translateX(-24px)"), { duration: 0.7, delay: wait + 0.1, ease: EASE }),
+            card && animate(card, rise("translateY(32px)"), { duration: 0.8, delay: wait + 0.15, ease: EASE }),
+            tags.length &&
+              animate(tags, rise("translateY(8px)"), {
+                duration: 0.5,
+                delay: stagger(0.06, { startDelay: wait + 0.45 }),
+                ease: EASE,
+              }),
+          ];
+          Promise.all(moves).then(() => release(parts));
+        }),
+      { margin: "0px 0px -20% 0px" },
+    );
+  });
+
+  // The shapes behind drift slower than the page, which sets them further back.
+  const section = document.querySelector<HTMLElement>(".experience");
+  for (const [shape, travel] of [[".experience .circle", 120], [".experience .triangle", -80]] as const) {
+    const element = document.querySelector<HTMLElement>(shape);
+    if (!element || !section) continue;
+    const turn = element.classList.contains("triangle") ? " rotate(-12deg)" : "";
+    scroll(
+      (progress: number) => {
+        element.style.transform = `translateY(${((progress - 0.5) * travel).toFixed(1)}px)${turn}`;
+      },
+      { target: section, offset: ["start end", "end start"] },
+    );
   }
 }
 
