@@ -88,6 +88,23 @@ if (wall && plane && viewer && frame) {
     for (const picture of wall!.querySelectorAll("img")) picture.loading = "eager";
   }
 
+  // The pictures in the wall's window load before the page gets there: the
+  // scroll glides in from the section above in about a second, too fast for
+  // lazy loading, and the sheets would still be blank.
+  // Checked on scroll: an observer's margin does not reach past the page's own
+  // clipping here.
+  function approach() {
+    const box = wall!.getBoundingClientRect();
+    if (box.top > window.innerHeight * 2.5 || box.bottom < -window.innerHeight * 1.5) return;
+    window.removeEventListener("scroll", approach);
+    for (const picture of wall!.querySelectorAll("img")) {
+      const sheet = picture.getBoundingClientRect();
+      const inWindow = sheet.right > box.left && sheet.left < box.right && sheet.bottom > box.top && sheet.top < box.bottom;
+      if (inWindow) picture.loading = "eager";
+    }
+  }
+  window.addEventListener("scroll", approach, { passive: true });
+
   const hint = wall.querySelector<HTMLElement>("[data-hint]");
   if (hint) hint.hidden = false;
   let travelled = 0;
