@@ -3,8 +3,8 @@
 // so one strong swipe cannot run past a section. Nothing ever pulls the page back.
 //
 // CSS scroll snapping cannot do this for a wheel: it undoes small steps and still
-// lets a strong swipe skip sections. Touch screens do use it, see Layout.astro;
-// here they only get the part that keeps it from pulling the page back.
+// lets a strong swipe skip sections. Touch screens scroll freely: with snapping,
+// Safari on iPhone jumped to another section, or to the end, on a mere tap.
 
 const REST = 550; // ms, shortest stop at a section
 const LONGEST_REST = 1400; // ms, then a finger still dragging slowly moves on
@@ -132,37 +132,3 @@ window.addEventListener(
 // Links, keys and the scrollbar take over at once.
 window.addEventListener("pointerdown", stop);
 window.addEventListener("keydown", stop);
-
-// Touch screens: a line in front of each section catches the page. Only the lines
-// ahead of the finger do, so the page is never pulled back.
-const lines = Array.from(document.querySelectorAll("section"), (section) => {
-  const line = document.createElement("div");
-  line.className = "section-stop";
-  section.before(line);
-  return line;
-});
-let touchY = 0;
-let aim = 0;
-
-window.addEventListener(
-  "touchstart",
-  (event) => {
-    touchY = event.touches[0].clientY;
-    aim = 0;
-  },
-  { passive: true },
-);
-window.addEventListener(
-  "touchmove",
-  (event) => {
-    const y = event.touches[0].clientY;
-    const heading = Math.sign(touchY - y);
-    touchY = y;
-    if (heading === 0 || heading === aim) return;
-    aim = heading;
-    for (const line of lines) {
-      line.toggleAttribute("data-behind", line.getBoundingClientRect().top * heading <= SLACK);
-    }
-  },
-  { passive: true },
-);

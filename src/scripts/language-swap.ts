@@ -37,12 +37,9 @@ async function loadFonts(next: Document) {
   ]);
 }
 
-/** The nodes both pages have. section-stops.ts adds its own lines to this one. */
+/** Text and elements, without the comments. */
 const shared = (parent: Element) =>
-  Array.from(parent.childNodes).filter(
-    (node) =>
-      node.nodeType === Node.TEXT_NODE || (node instanceof Element && !node.classList.contains("section-stop")),
-  );
+  Array.from(parent.childNodes).filter((node) => node.nodeType === Node.TEXT_NODE || node instanceof Element);
 
 function translate(live: Element, next: Element) {
   for (const name of ATTRIBUTES) {

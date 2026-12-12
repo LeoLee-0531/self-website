@@ -99,29 +99,6 @@ const title = "You-Cheng Li (Leo)";
 				}
 			}
 
-			// Touch screens only. With a wheel this pulls every small step back to the
-			// section it came from, so src/scripts/section-stops.ts does that part.
-			@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
-				html {
-					scroll-snap-type: y proximity;
-				}
-
-				// section-stops.ts puts one in front of each section. With the sections
-				// themselves as targets, a fast swipe may end halfway down a tall one.
-				:global(.section-stop) {
-					scroll-snap-align: start;
-					scroll-snap-stop: always;
-
-					&:global([data-behind]) {
-						scroll-snap-align: none;
-					}
-				}
-
-				:global(footer) {
-					scroll-snap-align: end;
-				}
-			}
-
 			// The browser's bounce would show a gap under the cropped footer name.
 			// src/scripts/end-bounce.ts replaces it there and restores it at the top.
 			html {
