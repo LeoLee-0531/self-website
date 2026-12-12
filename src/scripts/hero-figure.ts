@@ -33,8 +33,12 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
  * The model is authored with the top of the hair at y = 1 and the chest cut at
  * y = 0 (its hem runs on below that, out of frame), so every framing value
  * below is a fraction of that height. Names come from the model: materials
- * "face", "skin", "hair", "hoodie", "tips", "metal", "lens"; the "headJoint"
- * bone turns the head on the neck while the body stays; one pivot per eye.
+ * "face", "skin", "hair", "hoodie", "hands", "metal", "lens"; one pivot per
+ * eye; and the skeleton: "bodyJoint" > "spine" > "chest" > "headJoint", with
+ * "shoulderL" > "armL" > "forearmL" > "handL" > "fingersL" > "fingerTipsL" and
+ * "handL" > "thumbL" on the chest, and the same for R (L is the figure's own
+ * left). The body runs down to mid-thigh. The four fingers of a hand are one
+ * piece and bend together; only the thumb is separate.
  */
 
 /**
@@ -59,6 +63,8 @@ const DESK_QUERY = "(min-width: 1024px)";
 // All angles are radians; the opening pose faces the visitor, like the poster.
 // Behind the card the body opens towards the heading on the left, and without
 // a pointer the eyes rest on the tiles (in figure heights from the eyes).
+// The figure is cut off this many pixels below the card's top edge.
+const DESK_OVERLAP = 12;
 const DESK_BODY_YAW = -0.24;
 const DESK_LOOK = { x: -0.42, y: -0.36 };
 // The head drifts a little from side to side, so the figure also reads as 3D
@@ -68,6 +74,26 @@ const IDLE_YAW = 0.025;
 const BREATH_IN = 1.7;
 const BREATH_OUT = 2.4;
 const BREATH_REST = 0.5;
+// Now and then one breath is a deep one: the ribs fill this many breaths
+// further and the whole ribcage rises (figure heights), carrying the shoulders
+// and the head up with it and leaning back a little (the head tips forward by
+// "chin" to stay level); the shoulders lift only slightly on their own
+// (radians at the collarbone). All of it sinks back on a
+// long breath out, the shoulders a touch below where they rest. Seconds; the
+// first comes early.
+const DEEP_BREATH = {
+  in: 2.1,
+  hold: 0.35,
+  out: 3.1,
+  depth: 2.6,
+  lift: 0.012,
+  shrug: 0.03,
+  sink: 0.12,
+  chin: -0.014,
+  ribs: 0.028,
+  first: { min: 9, max: 14 },
+  gap: { min: 22, max: 48 },
+};
 // Middle of a cord end, mirrored for the other one. A few of its triangles sit
 // in the model's skin meshes, so it moves as one piece wherever they are.
 const CORD_END = new Vector3(0.055, 0.222, 0.2);
@@ -139,6 +165,19 @@ const HEAD_FOLLOW = { glance: 0.25, look: 0.55, speed: 2.5 };
 // shifts while standing. Radians.
 const IDLE_NOD = 0.012;
 const IDLE_TILT = 0.014;
+// The ribs turn with the head, by this share of the head's turn and more
+// slowly, as a body does when it looks aside.
+const CHEST_SHARE = 0.18;
+// Standing weight drifts from one leg to the other over many seconds: the
+// trunk leans this far, in radians, the ribs lean back by a share so the
+// shoulders stay near level, and the head stays upright.
+// The model is bound with its arms held out; at rest they hang by the body.
+const ARM_DOWN = 0.27;
+// The shoulders slope down from the neck by this much at rest; bound, they
+// sit square, which reads as a box with the arms hanging straight.
+const SHOULDER_SLOPE = 0.09;
+const WEIGHT_SHIFT = 0.012;
+const WEIGHT_SHIFT_RIBS = 0.6;
 // The figure is alive from its first frame, and takes this long to follow the
 // pointer at full speed, so the head never snaps. In seconds.
 const WAKE_TIME = 0.6;
@@ -228,6 +267,59 @@ function softenSkin(material: MeshStandardMaterial) {
       #include <opaque_fragment>`,
     );
   };
+}
+
+// Middle of the left nostril and its half-sizes, in the model's bind pose.
+const NOSTRIL = { at: new Vector3(0.021, 0.624, 0.208), size: new Vector3(0.0155, 0.019, 0.022) };
+
+/**
+ * The inside of the nostrils is painted as skin; seen from below, when the
+ * head tips back, it has to be a dark hole.
+ */
+function darkenNostrils(mesh: SkinnedMesh) {
+  const material = mesh.material as MeshStandardMaterial;
+  const unpack = mesh.skeleton.boneInverses[0];
+  const { x, y, z } = new Vector3().setFromMatrixPosition(unpack);
+  const bind = { value: new Vector4(x, y, z, unpack.getMaxScaleOnAxis()) };
+  const before = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  material.customProgramCacheKey = () => `${key}-nostrils`;
+  material.onBeforeCompile = (shader, gl) => {
+    before.call(material, shader, gl);
+    shader.uniforms.nostrilBind = bind;
+    shader.uniforms.nostrilAt = { value: NOSTRIL.at };
+    shader.uniforms.nostrilSize = { value: NOSTRIL.size };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform vec4 nostrilBind;\nvarying vec3 vBindAt;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvBindAt = position * nostrilBind.w + nostrilBind.xyz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 nostrilAt;\nuniform vec3 nostrilSize;\nvarying vec3 vBindAt;")
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        float nostril = length((vec3(abs(vBindAt.x), vBindAt.yz) - nostrilAt) / nostrilSize);
+        diffuseColor.rgb *= mix(0.08, 1.0, smoothstep(0.4, 1.0, nostril));`,
+      );
+  };
+}
+
+/**
+ * A deep breath, a given time in: how full the lungs are and how high the
+ * shoulders sit, both 0 to 1. The shoulders let go faster than the air and
+ * dip under their rest before they settle.
+ */
+function deepBreathAt(time: number) {
+  const { in: rise, hold, out, sink } = DEEP_BREATH;
+  if (time < 0 || time >= rise + hold + out) return { air: 0, shoulders: 0 };
+  if (time < rise) {
+    const air = easeInOut(time / rise);
+    return { air, shoulders: air };
+  }
+  if (time < rise + hold) return { air: 1, shoulders: 1 };
+  const u = (time - rise - hold) / out;
+  const drop = easeInOut(clamp01(u / 0.6));
+  const dip = Math.sin(Math.PI * clamp01((u - 0.35) / 0.65));
+  return { air: 1 - easeInOut(u), shoulders: 1 - drop - sink * dip };
 }
 
 /** How full the lungs are, 0 to 1. Starts empty, like the poster. */
@@ -454,7 +546,7 @@ function makeLid(eye: Object3D, face: Mesh, material: MeshStandardMaterial) {
  * and head stay still. Distances are in figure heights. The push is always
  * outwards, so the undisturbed shadow map stays valid.
  */
-function addBreathing(mesh: Mesh, breath: { value: number }) {
+function addBreathing(mesh: Mesh, breath: { value: number }, deepAir: { value: number }) {
   const material = mesh.material as MeshStandardMaterial;
   const isCloth = material.name === "hoodie" || material.name === "tips";
   const isSkinned = (mesh as SkinnedMesh).isSkinnedMesh === true;
@@ -462,20 +554,29 @@ function addBreathing(mesh: Mesh, breath: { value: number }) {
   mesh.updateWorldMatrix(true, false);
   const { x, y, z } = new Vector3().setFromMatrixPosition(mesh.matrixWorld);
   const place = { value: new Vector4(x, y, z, isSkinned ? 1 : mesh.matrixWorld.getMaxScaleOnAxis()) };
+  // A skinned mesh stores packed positions; the root joint's bind matrix
+  // unpacks them into figure space (the root sits at the origin).
+  const unpack = isSkinned ? (mesh as SkinnedMesh).skeleton.boneInverses[0] : mesh.matrixWorld;
+  const { x: bx, y: by, z: bz } = new Vector3().setFromMatrixPosition(unpack);
+  const bind = { value: new Vector4(bx, by, bz, unpack.getMaxScaleOnAxis()) };
 
   const before = material.onBeforeCompile;
   material.customProgramCacheKey = () => `breathing-${material.name}`;
   material.onBeforeCompile = (shader, gl) => {
     before.call(material, shader, gl);
     shader.uniforms.breath = breath;
+    shader.uniforms.breathDeep = deepAir;
     shader.uniforms.breathPlace = place;
+    shader.uniforms.breathBind = bind;
     shader.uniforms.cordEnd = { value: CORD_END };
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
         `#include <common>
         uniform float breath;
+        uniform float breathDeep;
         uniform vec4 breathPlace;
+        uniform vec4 breathBind;
         uniform vec3 cordEnd;
         vec3 breathPush(vec3 p) {
           vec3 end = vec3(sign(p.x) * cordEnd.x, cordEnd.yz);
@@ -486,7 +587,9 @@ function addBreathing(mesh: Mesh, breath: { value: number }) {
           float chest = exp(-dot(c, c));
           float front = smoothstep(-0.05, 0.12, p.z);
           float ribs = smoothstep(-0.3, 0.1, p.y) * (1.0 - smoothstep(0.3, 0.44, p.y));
-          return breath * vec3(0.014 * p.x * ribs, 0.0085 * shoulder + 0.003 * chest, 0.016 * chest * front);
+          // A deep breath fills the ribs further; the skeleton lifts the shoulders for it.
+          vec3 fill = vec3(0.014 * p.x * ribs, 0.003 * chest, 0.016 * chest * front);
+          return (breath + breathDeep) * fill + breath * vec3(0.0, 0.0085 * shoulder, 0.0);
         }`,
       )
       .replace(
@@ -499,7 +602,7 @@ function addBreathing(mesh: Mesh, breath: { value: number }) {
     shader.vertexShader = shader.vertexShader.replace(
       "#include <beginnormal_vertex>",
       `#include <beginnormal_vertex>
-      vec3 breathAt = position * breathPlace.w + breathPlace.xyz;
+      vec3 breathAt = position * breathBind.w + breathBind.xyz;
       vec3 breathMove = breathPush(breathAt);
       objectNormal = normalize(objectNormal - vec3(
         dot(breathPush(breathAt + vec3(0.01, 0.0, 0.0)) - breathMove, objectNormal),
@@ -572,7 +675,8 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   // ---- state -------------------------------------------------------------
   // Pointer position in the window, or null when there is nothing to look at.
   let pointer: { x: number; y: number } | null = null;
-  const pose = { body: 0, yaw: 0, pitch: 0, vergence: 0 };
+  const pose = { body: 0, yaw: 0, pitch: 0, vergence: 0, chest: 0, headTurn: 0 };
+  const rig: Record<string, Object3D> = {};
   // Where the figure looks, relative to the point between its eyes.
   const look = { x: 0, y: 0 };
   const eyes: Object3D[] = [];
@@ -581,10 +685,17 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   const aim = new Vector3();
   const ray = new Vector3();
   const breath = { value: 0 };
+  const deepAir = { value: 0 };
   const lids: { lid: Mesh; shadow: Mesh }[] = [];
   // In seconds of the figure's own clock; the opening frame is always open-eyed.
   let blinkStart = -Infinity;
   let nextBlink = nextBlinkGap();
+  // Quiet breaths run on their own clock, which a deep breath pauses.
+  let breathClock = 0;
+  let deepStart = -Infinity;
+  let chestRest = 0;
+  let clipped = 0;
+  let nextDeep = lerp(DEEP_BREATH.first.min, DEEP_BREATH.first.max, Math.random());
   let cloudStart = -Infinity;
   let nextCloud = lerp(CLOUD.gap.min, CLOUD.gap.max, Math.random());
   // Where the eyes have wandered to, and where they are jumping, in radians.
@@ -667,6 +778,13 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
       place.x = lerp(place.x, end.x, 1 - (1 - k) ** 2);
       place.y = lerp(place.y, end.y, k);
     }
+    // Only the part above the card shows: the card hides the trunk, and the
+    // hands would hang out under it.
+    const cut = travel > 0 && desk ? Math.round(stage.getBoundingClientRect().bottom - desk.getBoundingClientRect().top - DESK_OVERLAP) : 0;
+    if (cut !== clipped) {
+      clipped = cut;
+      canvas.style.clipPath = cut > 0 ? `inset(0 0 ${cut}px 0)` : "";
+    }
     const view = height / place.size;
     const centerX = (width / 2 - place.x) / place.size;
     const centerY = DESK.cut + (place.y - height / 2) / place.size;
@@ -732,7 +850,27 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     const settle = (current: number, target: number, lambda: number) =>
       reducedMotion || opening ? target : damp(current, target, lambda * wake, dt);
 
-    breath.value = reducedMotion ? 0 : breathAt(elapsed);
+    // A deep breath takes the place of a quiet one, from empty lungs to empty lungs.
+    const cycle = BREATH_IN + BREATH_OUT + BREATH_REST;
+    const deepLength = DEEP_BREATH.in + DEEP_BREATH.hold + DEEP_BREATH.out;
+    let deep = deepBreathAt(elapsed - deepStart);
+    if (elapsed - deepStart >= deepLength) {
+      const before = breathClock % cycle;
+      breathClock += dt;
+      if (!reducedMotion && !opening && elapsed >= nextDeep && breathClock % cycle < before) {
+        breathClock -= breathClock % cycle;
+        deepStart = elapsed;
+        nextDeep = elapsed + deepLength + lerp(DEEP_BREATH.gap.min, DEEP_BREATH.gap.max, Math.random());
+        deep = deepBreathAt(0);
+      }
+    } else if (elapsed - deepStart >= DEEP_BREATH.in + DEEP_BREATH.hold && blinkStart < deepStart) {
+      // The eyes close for a moment as the air goes out.
+      blinkStart = elapsed;
+      nextBlink = elapsed + nextBlinkGap();
+    }
+    if (reducedMotion) deep = { air: 0, shoulders: 0 };
+    breath.value = reducedMotion ? 0 : breathAt(breathClock);
+    deepAir.value = DEEP_BREATH.depth * deep.air;
     if (!reducedMotion && !opening && elapsed >= nextBlink) {
       blinkStart = elapsed;
       nextBlink = elapsed + nextBlinkGap();
@@ -775,6 +913,19 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     const tilt = idle * IDLE_TILT * (Math.sin(elapsed * 0.29 + 2) + 0.4 * Math.sin(elapsed * 0.71));
     pose.body = settle(pose.body, DESK_BODY_YAW * k, 5);
     figure.rotation.y = pose.body;
+    // The trunk: the ribs turn after the head, and weight drifts between the legs.
+    pose.chest = settle(pose.chest, CHEST_SHARE * pose.headTurn, 2.5);
+    const lean = idle * WEIGHT_SHIFT * (Math.sin(elapsed * 0.23 + 0.5) + 0.4 * Math.sin(elapsed * 0.51));
+    const ribs = (1 - WEIGHT_SHIFT_RIBS) * lean;
+    rig.spine?.rotation.set(0, 0, lean);
+    rig.chest?.rotation.set(-DEEP_BREATH.ribs * deep.air, pose.chest, -WEIGHT_SHIFT_RIBS * lean);
+    if (rig.chest) rig.chest.position.y = chestRest + DEEP_BREATH.lift * deep.air;
+    const shrug = DEEP_BREATH.shrug * deep.shoulders - SHOULDER_SLOPE;
+    rig.shoulderL?.rotation.set(0, 0, shrug);
+    rig.shoulderR?.rotation.set(0, 0, -shrug);
+    // The arms hang plumb whatever the ribs and the shoulders do.
+    rig.armL?.rotation.set(0, 0, -ARM_DOWN - ribs - shrug);
+    rig.armR?.rotation.set(0, 0, ARM_DOWN - ribs + shrug);
     figure.updateMatrixWorld();
     readEyeCentre();
 
@@ -805,11 +956,13 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     headYaw += wantYaw - headYaw - clampAbs(wantYaw - headYaw, EYE_MAX_YAW);
     // The eyes alone drop to the camera; the head only helps past their limits.
     const eyePitch = Math.atan2(-look.y - toCamera, Math.hypot(look.x, depth));
-    let headPitch = HEAD_REST_PITCH * (1 - k) + wantPitch * HEAD_SHARE_PITCH + glance.headY + nod;
+    let headPitch = HEAD_REST_PITCH * (1 - k) + wantPitch * HEAD_SHARE_PITCH + glance.headY + nod - DEEP_BREATH.chin * deep.air;
     headPitch += eyePitch - headPitch - clampEyePitch(eyePitch - headPitch);
-    pose.yaw = settle(pose.yaw, clampAbs(headYaw - pose.body, HEAD_MAX_YAW), 5);
+    // What the head wants over the body; the ribs take their share of it.
+    pose.headTurn = clampAbs(headYaw - pose.body, HEAD_MAX_YAW);
+    pose.yaw = settle(pose.yaw, pose.headTurn - pose.chest, 5);
     pose.pitch = settle(pose.pitch, clampAbs(headPitch, HEAD_MAX_PITCH), 5);
-    head.rotation.set(pose.pitch, pose.yaw, tilt, "YXZ");
+    head.rotation.set(pose.pitch, pose.yaw, tilt - ribs, "YXZ");
     head.updateMatrixWorld();
     readEyeCentre();
 
@@ -905,23 +1058,26 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
           mesh.receiveShadow = !material.transparent;
           // Bounds are measured in the resting pose; the figure is always in view.
           mesh.frustumCulled = false;
-          if (material.name === "face" || material.name === "skin") {
+          if (material.name === "face" || material.name === "skin" || material.name === "hands") {
             // The source art runs warm; the page light is warm already.
             material.color.setRGB(0.9, 0.96, 1);
             softenSkin(material);
           }
           // The job title can land on the cord ends; keep it readable there.
           if (material.name === "tips") material.color.setScalar(0.75);
-          if (["hoodie", "tips", "skin", "face"].includes(material.name)) addBreathing(mesh, breath);
+          if (["hoodie", "tips", "skin", "face"].includes(material.name)) addBreathing(mesh, breath, deepAir);
           for (const map of [material.map, material.normalMap]) {
             if (map) map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
           }
         }
         if (child.name === "eyeRPivot" || child.name === "eyeLPivot") eyes.push(child);
         if (child.name === "headJoint") head = child;
+        if (/^(spine|chest|(shoulder|arm|forearm|hand|fingers|fingerTips|thumb)[LR])$/.test(child.name)) rig[child.name] = child;
       });
+      chestRest = rig.chest?.position.y ?? 0;
       const face = findFace(model);
       if (face) {
+        if ((face as SkinnedMesh).isSkinnedMesh) darkenNostrils(face as SkinnedMesh);
         const skin = face.material as MeshStandardMaterial;
         const lidMaterial = new MeshStandardMaterial({
           name: "lid",
