@@ -1,7 +1,7 @@
 // Lights each section once, as the visitor arrives. Everything is visible
 // without this script: it only hides what is still below the window.
 
-import { inView, scroll, stagger } from "motion";
+import { inView, scroll, spring, stagger } from "motion";
 import { animate } from "motion/mini";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -36,7 +36,8 @@ function headings() {
   }
 }
 
-// The tools switch on one after another, starting beside the figure.
+// The tools drop onto the board one after another, starting beside the figure:
+// each tile falls from above into its place, whole, and settles with a small bounce.
 function tools() {
   const card = document.querySelector<HTMLElement>("[data-hero-desk]");
   if (!card || !isBelow(card)) return;
@@ -46,34 +47,35 @@ function tools() {
     .filter((tile) => tile.offsetParent) // one grid per screen size
     .map((tile) => {
       const box = tile.getBoundingClientRect();
-      const distance = Math.hypot(corner.right - box.right, box.top - corner.top);
-      return { tile, distance, content: Array.from(tile.children) as HTMLElement[] };
+      return { tile, distance: Math.hypot(corner.right - box.right, box.top - corner.top) };
     });
   const nearest = Math.min(...tiles.map(({ distance }) => distance));
   const farthest = Math.max(...tiles.map(({ distance }) => distance));
 
-  const root = getComputedStyle(document.documentElement);
-  const off = root.getPropertyValue("--color-night-tile").trim();
-  const on = root.getPropertyValue("--color-night-tile-active").trim();
+  // Up, on the turned board, is to the right and back, as when a tile is hovered.
+  const above = "translate(56px, -56px)";
 
-  // A tile under the pointer would turn dark text on before its own light.
+  // A tile under the pointer would light up before it has landed.
   card.style.pointerEvents = "none";
-  for (const { tile, content } of tiles) {
-    tile.style.backgroundColor = off;
-    for (const element of content) element.style.opacity = "0";
-  }
+  // Each tile lands on top of the ones that fell before it.
+  tiles.sort((a, b) => a.distance - b.distance);
+  tiles.forEach(({ tile }, order) => {
+    tile.style.transition = "none";
+    tile.style.opacity = "0";
+    tile.style.transform = above;
+    tile.style.zIndex = String(order + 1);
+  });
   inView(
     card,
     () => {
-      const lit = tiles.map(({ tile, distance, content }) => {
+      const lit = tiles.map(({ tile, distance }) => {
         const delay = 0.7 * ((distance - nearest) / (farthest - nearest || 1));
-        animate(tile, { backgroundColor: [off, on] }, { duration: 0.35, delay, ease: "easeOut" });
-        return animate(content, { opacity: [0, 1] }, { duration: 0.45, delay: delay + 0.05, ease: "easeOut" }).then(
-          () => {
-            tile.style.backgroundColor = "";
-            release(content);
-          },
-        );
+        const fall = animate(tile, { transform: [above, "none"] }, { type: spring, bounce: 0.3, duration: 0.6, delay });
+        const appear = animate(tile, { opacity: [0, 1] }, { duration: 0.25, delay, ease: "easeOut" });
+        return Promise.all([fall, appear]).then(() => {
+          // Only what was set here: the tile keeps its place on the grid.
+          for (const property of ["transition", "opacity", "transform", "z-index"]) tile.style.removeProperty(property);
+        });
       });
       Promise.all(lit).then(() => release([card]));
     },

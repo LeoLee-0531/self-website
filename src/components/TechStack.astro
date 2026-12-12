@@ -53,6 +53,8 @@ const GAP = 16;
 const STRIDE = TILE + GAP;
 const COLS = 12;
 const ROWS = 13;
+// Empty rows above row 0, so the turned board also reaches the card's top left.
+const ROWS_ABOVE = 4;
 
 type Skill = {
   name: string;
@@ -349,9 +351,9 @@ const skills: Skill[] = [
   },
 ];
 
-const tiles = Array.from({ length: COLS * ROWS }, (_, i) => ({
+const tiles = Array.from({ length: COLS * (ROWS + ROWS_ABOVE) }, (_, i) => ({
   col: i % COLS,
-  row: Math.floor(i / COLS),
+  row: Math.floor(i / COLS) - ROWS_ABOVE,
 }));
 
 // "col-row" → skill lookup per breakpoint
