@@ -1,8 +1,11 @@
 import {
+  BufferGeometry,
   Color,
   DirectionalLight,
+  Float32BufferAttribute,
   Group,
   HemisphereLight,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   NeutralToneMapping,
@@ -65,6 +68,38 @@ const BREATH_REST = 0.5;
 // Middle of a cord end, mirrored for the other one. A few of its triangles sit
 // in the model's skin meshes, so it moves as one piece wherever they are.
 const CORD_END = new Vector3(0.057, 0.222, 0.197);
+// Blinking: each upper lid is a skin shell just outside its eyeball that turns
+// down about the eye's centre. Angles are the lid edge's drop below the eye's
+// horizon, in degrees, measured on this model: the opening runs from 10° above
+// to 26° below. Open, the lid hides under the brow skin. Shut, its edge sits
+// 1° to 2° under the lower lid all along, so the lash line shows on the lower
+// lid and the corners are covered. Measure again if the model changes.
+const LID_OPEN = -14;
+const LID_SHUT = 28;
+// Lid shell radius, in eyeball radii: outside the painted lid shadow (1.011),
+// under the skin around the opening.
+const LID_RADIUS = 1.03;
+// The lid wears the skin just above the eye from the face texture, squeezed
+// to this share of its height so the brows stay out of it.
+const LID_TEXTURE_SQUEEZE = 0.6;
+// Shading over the texture, by degrees above the edge: the lash line (its
+// width varies a little along the lid), a darker rim, then the shade where
+// the lid meets the brow skin. The corners darken too, where it curves away.
+const LID_LASH = { width: 2.2, vary: 1.2, shade: [0.08, 0.075, 0.08] };
+const LID_SHADE: [number, number][] = [
+  [4, 0.9],
+  [9, 1],
+  [25.5, 1],
+  [46, 0.86],
+];
+// One blink, in seconds: a quick close, a moment shut, a slower open.
+const BLINK_CLOSE = 0.09;
+const BLINK_HOLD = 0.04;
+const BLINK_OPEN = 0.2;
+// Seconds between blinks, the first one included, and how often a blink comes
+// as a pair.
+const BLINK_GAP = { min: 2.5, max: 6.5 };
+const DOUBLE_BLINK = { chance: 0.15, gap: 0.12 };
 // The figure is alive from its first frame, and takes this long to follow the
 // pointer at full speed, so the head never snaps. In seconds.
 const WAKE_TIME = 0.6;
@@ -146,6 +181,152 @@ function softenSkin(material: MeshStandardMaterial) {
 function breathAt(time: number) {
   const t = Math.max(0, time) % (BREATH_IN + BREATH_OUT + BREATH_REST);
   return t < BREATH_IN ? easeInOut(t / BREATH_IN) : easeInOut(clamp01(1 - (t - BREATH_IN) / BREATH_OUT));
+}
+
+/** How far shut the lids are, 0 to 1, a given time into a blink. */
+function blinkAt(time: number) {
+  if (time < BLINK_CLOSE) return (time / BLINK_CLOSE) ** 2;
+  if (time < BLINK_CLOSE + BLINK_HOLD) return 1;
+  return (1 - clamp01((time - BLINK_CLOSE - BLINK_HOLD) / BLINK_OPEN)) ** 2;
+}
+
+const nextBlinkGap = () =>
+  Math.random() < DOUBLE_BLINK.chance
+    ? BLINK_CLOSE + BLINK_HOLD + BLINK_OPEN + DOUBLE_BLINK.gap
+    : lerp(BLINK_GAP.min, BLINK_GAP.max, Math.random());
+
+const findFace = (model: Object3D) => {
+  let face: Mesh | undefined;
+  model.traverse((child) => {
+    if (!face && (child as Mesh).isMesh && ((child as Mesh).material as MeshStandardMaterial).name === "face") face = child as Mesh;
+  });
+  return face;
+};
+
+const smoothstep = (a: number, b: number, v: number) => easeInOut(clamp01((v - a) / (b - a)));
+
+/**
+ * The face texture around one eye, as a linear map from head space to texture
+ * coordinates, fitted by least squares to the face's vertices near the eye.
+ * Near the eyes the texture is projected from the front, so the fit is within
+ * a few texels.
+ */
+function faceTextureNear(face: Mesh, head: Object3D, centre: Vector3, reach: number) {
+  const toHead = new Matrix4().copy(head.matrixWorld).invert();
+  const uv = face.geometry.attributes.uv;
+  const p = new Vector3();
+  // Normal equations for u and v over the terms x, y, z, 1.
+  const ata = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
+  const atu = [0, 0, 0, 0];
+  const atv = [0, 0, 0, 0];
+  for (let i = 0; i < uv.count; i++) {
+    face.getVertexPosition(i, p).applyMatrix4(face.matrixWorld).applyMatrix4(toHead);
+    if (p.z < centre.z || p.distanceTo(centre) > reach) continue;
+    const terms = [p.x, p.y, p.z, 1];
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) ata[r][c] += terms[r] * terms[c];
+      atu[r] += terms[r] * uv.getX(i);
+      atv[r] += terms[r] * uv.getY(i);
+    }
+  }
+  const solve = (rhs: number[]) => {
+    const m = ata.map((row, r) => [...row, rhs[r]]);
+    for (let i = 0; i < 4; i++) {
+      const pivot = m.slice(i).reduce((best, row, k) => (Math.abs(row[i]) > Math.abs(m[best][i]) ? i + k : best), i);
+      [m[i], m[pivot]] = [m[pivot], m[i]];
+      for (let r = 0; r < 4; r++) {
+        if (r === i) continue;
+        const f = m[r][i] / m[i][i];
+        for (let c = i; c < 5; c++) m[r][c] -= f * m[i][c];
+      }
+    }
+    return m.map((row, i) => row[4] / row[i]);
+  };
+  const [ku, kv] = [solve(atu), solve(atv)];
+  return (q: Vector3) => [
+    ku[0] * q.x + ku[1] * q.y + ku[2] * q.z + ku[3],
+    kv[0] * q.x + kv[1] * q.y + kv[2] * q.z + kv[3],
+  ];
+}
+
+/**
+ * The upper lid over one eye: the front top quarter of a sphere around the
+ * eye's centre, with the open edge on its horizon. Turning it about x moves
+ * the edge down; the edge stays lowest in the middle, like the lid's own line.
+ * Its texture is the skin that sits over it while it is open, so closing
+ * draws that skin down over the eye. Rows crowd towards the edge so the lash
+ * line stays crisp.
+ */
+function makeLid(eye: Object3D, face: Mesh, material: MeshStandardMaterial) {
+  const head = eye.parent!;
+  const eyeball = eye.children.find((child) => (child as Mesh).isMesh) as Mesh;
+  const pos = eyeball.geometry.attributes.position;
+  const v = new Vector3();
+  let eyeRadius = 0;
+  for (let i = 0; i < pos.count; i++) {
+    eyeRadius = Math.max(eyeRadius, v.fromBufferAttribute(pos, i).applyMatrix4(eyeball.matrix).length());
+  }
+  const radius = eyeRadius * LID_RADIUS;
+  const textureAt = faceTextureNear(face, head, eye.position, eyeRadius * 2.2);
+  const open = new Matrix4().makeRotationX((LID_OPEN * Math.PI) / 180);
+
+  // Degrees above the edge; the shade stops all fall on a row.
+  const rows = [0, 0.8, 1.6, 2.6, 4, 5.5, 7, 9, 12, 16, 21, 25.5, 30, 35, 40, 46, 56, 68, 80, 90];
+  const columns = 48;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const colors: number[] = [];
+  const index: number[] = [];
+  const shadeAt = (row: number) => {
+    const next = LID_SHADE.findIndex(([at]) => at >= row);
+    if (next <= 0) return LID_SHADE[next < 0 ? LID_SHADE.length - 1 : 0][1];
+    const [[a, sa], [b, sb]] = [LID_SHADE[next - 1], LID_SHADE[next]];
+    return lerp(sa, sb, (row - a) / (b - a));
+  };
+  const direction = (across: number, up: number) =>
+    v.set(-Math.cos(across) * Math.cos(up), Math.sin(up), Math.sin(across) * Math.cos(up));
+  for (const row of rows) {
+    for (let c = 0; c <= columns; c++) {
+      // From one side of the eye, across the front, to the other.
+      const across = (c / columns) * Math.PI;
+      direction(across, (row * Math.PI) / 180).multiplyScalar(radius);
+      positions.push(v.x, v.y, v.z);
+      // Where this point of the skin sits while the lid is open.
+      direction(across, (row * LID_TEXTURE_SQUEEZE * Math.PI) / 180)
+        .multiplyScalar(radius)
+        .applyMatrix4(open)
+        .add(eye.position);
+      uvs.push(...textureAt(v));
+      // A steady hash per column, 0 to 1, so the lash line is not ruled straight.
+      const jitter = Math.abs((Math.sin(c * 12.9898 + eye.position.x * 78.233) * 43758.5453) % 1);
+      const lashEnd = LID_LASH.width + LID_LASH.vary * (jitter - 0.5);
+      const lash = 1 - smoothstep(lashEnd - 0.8, lashEnd + 1, row);
+      const shade = shadeAt(row) * (0.8 + 0.2 * Math.sqrt(Math.sin(across)));
+      colors.push(...LID_LASH.shade.map((dark) => lerp(shade, dark * (0.8 + 0.4 * jitter), lash)));
+    }
+  }
+  for (let r = 0; r < rows.length - 1; r++) {
+    for (let c = 0; c < columns; c++) {
+      const a = r * (columns + 1) + c;
+      const b = a + columns + 1;
+      index.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  // A sphere's normals point straight out from its centre.
+  geometry.setAttribute("normal", new Float32BufferAttribute(positions.map((p) => p / radius), 3));
+  geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  geometry.setIndex(index);
+
+  const lid = new Mesh(geometry, material);
+  lid.name = `${eye.name}Lid`;
+  lid.position.copy(eye.position);
+  lid.receiveShadow = true;
+  lid.frustumCulled = false;
+  head.add(lid);
+  return lid;
 }
 
 /**
@@ -269,6 +450,10 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   const aim = new Vector3();
   const ray = new Vector3();
   const breath = { value: 0 };
+  const lids: Mesh[] = [];
+  // In seconds of the figure's own clock; the opening frame is always open-eyed.
+  let blinkStart = -Infinity;
+  let nextBlink = nextBlinkGap();
   let scroll = 0;
   // Scroll distance of the move behind the card, 0 when there is none.
   let travel = 0;
@@ -394,6 +579,12 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
       reducedMotion || opening ? target : damp(current, target, lambda * wake, dt);
 
     breath.value = reducedMotion ? 0 : breathAt(elapsed);
+    if (!reducedMotion && !opening && elapsed >= nextBlink) {
+      blinkStart = elapsed;
+      nextBlink = elapsed + nextBlinkGap();
+    }
+    const shut = blinkAt(elapsed - blinkStart);
+    for (const lid of lids) lid.rotation.x = (lerp(LID_OPEN, LID_SHUT, shut) * Math.PI) / 180;
     pose.body = settle(pose.body, DESK_BODY_YAW * k, 5);
     figure.rotation.y = pose.body;
     figure.updateMatrixWorld();
@@ -530,6 +721,22 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
         if (child.name === "eyeRPivot" || child.name === "eyeLPivot") eyes.push(child);
         if (child.name === "headJoint") head = child;
       });
+      const face = findFace(model);
+      if (face) {
+        const skin = face.material as MeshStandardMaterial;
+        const lidMaterial = new MeshStandardMaterial({
+          name: "lid",
+          map: skin.map,
+          normalMap: skin.normalMap,
+          normalScale: skin.normalScale,
+          roughness: skin.roughness,
+          vertexColors: true,
+        });
+        lidMaterial.color.copy(skin.color);
+        softenSkin(lidMaterial);
+        model.updateMatrixWorld(true);
+        for (const eye of eyes) lids.push(makeLid(eye, face, lidMaterial));
+      }
       figure.add(model);
       resize();
       readScroll();
