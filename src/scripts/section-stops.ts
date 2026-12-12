@@ -1,10 +1,12 @@
-// Catches a wheel or trackpad scroll at the top of each section: the page glides
-// to the edge, rests there for a moment and lets the rest of that swing run out,
-// so one strong swipe cannot run past a section. Nothing ever pulls the page back.
+// Catches a wheel or trackpad scroll down at the top of each section: the page
+// glides to the edge, rests there for a moment and lets the rest of that swing
+// run out, so one strong swipe cannot run past a section. Scrolling up is left
+// to the browser, and nothing ever pulls the page back.
 //
 // CSS scroll snapping cannot do this for a wheel: it undoes small steps and still
-// lets a strong swipe skip sections. Touch screens scroll freely: with snapping,
-// Safari on iPhone jumped to another section, or to the end, on a mere tap.
+// lets a strong swipe skip sections. Touch screens get no CSS snapping either:
+// Safari on iPhone jumped to another section, or to the end, on a mere tap. They
+// get a gentler version below, only on the way down.
 
 const REST = 550; // ms, shortest stop at a section
 const LONGEST_REST = 1400; // ms, then a finger still dragging slowly moves on
@@ -98,9 +100,13 @@ window.addEventListener(
     const now = event.timeStamp; // of the input itself, so a slow frame is not a pause
     const pause = now - lastWheel;
 
+    // Up is the browser's own scrolling, from wherever the page is now.
+    if (delta < 0) {
+      stop();
+      caught = null;
+      return;
+    }
     if (!frame) current = target = window.scrollY;
-    // The browser keeps its own bounce at the top.
-    if (!frame && delta < 0 && current <= 0) return;
 
     event.preventDefault();
     lastWheel = now;
@@ -132,3 +138,54 @@ window.addEventListener(
 // Links, keys and the scrollbar take over at once.
 window.addEventListener("pointerdown", stop);
 window.addEventListener("keydown", stop);
+
+// Touch screens: once a downward scroll has come to rest with the next section
+// just in view, the page glides on to its top. Only after a finger has moved the
+// page: not on the way up, not after a tap or a link, not while a finger is down.
+const TOUCH_NEAR = 0.3; // of the window, below its top edge
+const SETTLED = 150; // ms without scrolling that counts as at rest
+let fingers = 0;
+let startY = 0;
+let dragged = false; // the page moved under the current or last finger
+let gliding = false;
+let restTimer = 0;
+
+function glideOn() {
+  const y = window.scrollY;
+  if (fingers > 0 || gliding || !dragged || y <= startY + SLACK) return;
+  dragged = false; // one glide per swipe
+  const edge = edgeBetween(y, y + window.innerHeight * TOUCH_NEAR);
+  if (edge === null || edge <= y + SLACK) return;
+  gliding = true;
+  window.scrollTo({ top: edge, behavior: "smooth" });
+}
+
+window.addEventListener(
+  "touchstart",
+  (event) => {
+    fingers = event.touches.length;
+    startY = window.scrollY;
+    dragged = false;
+    gliding = false;
+  },
+  { passive: true },
+);
+const lift = (event: TouchEvent) => {
+  fingers = event.touches.length;
+};
+window.addEventListener("touchend", lift, { passive: true });
+window.addEventListener("touchcancel", lift, { passive: true });
+
+window.addEventListener(
+  "scroll",
+  () => {
+    if (!touch.matches || reducedMotion.matches) return;
+    if (fingers > 0) dragged = true;
+    clearTimeout(restTimer);
+    restTimer = window.setTimeout(() => {
+      if (gliding) gliding = false;
+      else glideOn();
+    }, SETTLED);
+  },
+  { passive: true },
+);
