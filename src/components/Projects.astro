@@ -1,11 +1,21 @@
 ---
-import { Image } from "astro:assets";
-import { ArrowUpRight } from "@lucide/astro";
+import { getImage, Image } from "astro:assets";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, X } from "@lucide/astro";
 import SectionHeader from "./SectionHeader.astro";
 import { allProjectsHref, experiments, featured } from "../data/projects";
 import { useLocale } from "../i18n";
 
 const { t } = useLocale(Astro.currentLocale);
+
+// Every screen lies on the wall once. The wall is far larger than its window,
+// and project-wall.ts moves it. Keep the last row full when screens are added.
+const COLUMNS = 6;
+const screens = featured.screens;
+// The large picture is only fetched when a visitor opens that screen.
+const large = await Promise.all(
+  screens.map((screen) => getImage({ src: screen.image, width: screen.image.width, format: "webp", quality: 82 })),
+);
+const count = String(screens.length);
 ---
 
 <section class="projects" id="projects">
@@ -35,17 +45,40 @@ const { t } = useLocale(Astro.currentLocale);
         <ul class="stack" aria-label={t({ en: "Tech stack", zh: "使用技術" })}>
           {featured.stack.map((tool) => <li>{tool}</li>)}
         </ul>
+        <button class="more open-screens" type="button" data-open-screens>
+          {t({ en: `View ${count} screens`, zh: `看 ${count} 個畫面` })}
+          <Maximize2 size={18} strokeWidth={2.25} aria-hidden="true" />
+        </button>
       </div>
-      <Image
-        class="featured-media"
-        src={featured.image}
-        alt={t(featured.imageAlt)}
-        widths={[960, 1440, 1920, 2880]}
-        sizes="(max-width: 640px) 200vw, (max-width: 1024px) 100vw, 76vw"
-        quality={80}
-        loading="eager"
-        fetchpriority="low"
-      />
+      <!-- Pointer only. The button beside the text opens the same viewer for everyone else. -->
+      <div class="wall" data-wall aria-hidden="true">
+        <div class="plane" style={`--columns: ${COLUMNS}`}>
+          {screens.map((screen, i) => (
+            <button
+              class:list={["tile", { shifted: Math.floor(i / COLUMNS) % 2 === 1 }]}
+              type="button"
+              tabindex="-1"
+              data-screen={i}
+            >
+              <span class="sheet">
+                <Image
+                  src={screen.image}
+                  alt=""
+                  widths={[640, 1280]}
+                  sizes="(max-width: 640px) 18rem, (max-width: 1024px) 60vw, 38rem"
+                  quality={76}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </span>
+            </button>
+          ))}
+        </div>
+        <p class="hint" data-hint hidden>
+          <span class="for-mouse">{t({ en: "Move to an edge to see more", zh: "移到邊緣看更多畫面" })}</span>
+          <span class="for-touch">{t({ en: "Drag to see more", zh: "拖曳看更多畫面" })}</span>
+        </p>
+      </div>
     </article>
 
     <div class="band">
@@ -78,7 +111,45 @@ const { t } = useLocale(Astro.currentLocale);
       </div>
     </div>
   </div>
+
+  <dialog class="viewer" data-viewer aria-label={t({ en: `${t(featured.title)}: screens`, zh: `${t(featured.title)}：畫面` })}>
+    <button class="viewer-button close" type="button" data-close aria-label={t({ en: "Close", zh: "關閉" })}>
+      <X size={22} strokeWidth={2} aria-hidden="true" />
+    </button>
+    <button class="viewer-button previous" type="button" data-step="-1" aria-label={t({ en: "Previous screen", zh: "上一個畫面" })}>
+      <ChevronLeft size={24} strokeWidth={2} aria-hidden="true" />
+    </button>
+    <figure class="viewer-figure">
+      <div class="viewer-frame" data-frame>
+        {screens.map((screen, i) => (
+          <img
+            class="viewer-shot"
+            data-shot
+            data-src={large[i].src}
+            alt={t(screen.title)}
+            width={screen.image.width}
+            height={screen.image.height}
+            decoding="async"
+            hidden
+          />
+        ))}
+      </div>
+      <figcaption class="viewer-caption">
+        <span class="viewer-titles">
+          {screens.map((screen) => <span data-title hidden>{t(screen.title)}</span>)}
+        </span>
+        <span class="viewer-count"><span data-current>1</span> / {count}</span>
+      </figcaption>
+    </figure>
+    <button class="viewer-button next" type="button" data-step="1" aria-label={t({ en: "Next screen", zh: "下一個畫面" })}>
+      <ChevronRight size={24} strokeWidth={2} aria-hidden="true" />
+    </button>
+  </dialog>
 </section>
+
+<script>
+  import "../scripts/project-wall";
+</script>
 
 <style lang="scss">
   $ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -194,17 +265,323 @@ const { t } = useLocale(Astro.currentLocale);
     text-wrap: pretty;
   }
 
+  // ---- screen wall ---------------------------------------------------------
+
   // Fades in from the text: beside it, or below it on narrow screens.
-  .featured-media {
-    display: block;
-    width: 100%;
+  .wall {
+    // Large enough to read a screen where it lies, about one and a half to a window.
+    --tile: clamp(18rem, 40vw, 38rem);
+    --gap: calc(var(--tile) * 0.06);
+
+    position: relative;
     height: 40rem;
-    object-fit: cover;
-    mask-image: linear-gradient(to right, transparent, #000 38%);
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent, #000 22%);
+    // Up and down belongs to the page; sideways moves the wall.
+    touch-action: pan-y;
 
     @media (max-width: 1024px) {
+      --tile: clamp(18rem, 60vw, 38rem);
+
       height: clamp(24rem, 60vw, 38rem);
-      mask-image: linear-gradient(to bottom, transparent, #000 40%);
+      mask-image: linear-gradient(to bottom, transparent, #000 30%);
+    }
+  }
+
+  // Seen from above and from the left, without perspective. project-wall.ts
+  // reads the angles from here and slides the wall along itself with --u and --v.
+  .plane {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    grid-template-columns: repeat(var(--columns), var(--tile));
+    gap: var(--gap);
+    // Brought forward as a whole: the far half would otherwise lie behind the
+    // page and take no pointer. Without perspective this changes no pixel.
+    transform: translate3d(-50%, -50%, 300rem) rotateX(52deg) rotateZ(-31deg)
+      translate(var(--u, 0px), var(--v, 0px));
+    transform-style: preserve-3d;
+  }
+
+  // The tile stays where it is, so the pointer cannot lose it; its sheet lifts.
+  .tile {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+    transform-style: preserve-3d;
+    // A drag that starts on a picture moves the wall, not a ghost of the picture.
+    -webkit-user-drag: none;
+    user-select: none;
+
+    :global(img) {
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+
+    .wall[data-dragging] & {
+      cursor: grabbing;
+    }
+
+    &.shifted {
+      transform: translateX(calc((var(--tile) + var(--gap)) / -2));
+    }
+  }
+
+  .sheet {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: calc(var(--tile) * 0.028);
+    background-color: $cream;
+    box-shadow: 0 0 0 rgba(#000, 0);
+    transition:
+      transform 0.45s $ease-out-expo,
+      box-shadow 0.45s $ease-out-expo;
+
+    :global(img) {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      object-position: top;
+    }
+
+    // Night falls on the other screens while one is lifted.
+    &::after {
+      position: absolute;
+      inset: 0;
+      background-color: $night;
+      opacity: 0;
+      transition: opacity 0.45s $ease-out-expo;
+      content: "";
+    }
+  }
+
+  // Says once how to look around, and leaves when the visitor has done it.
+  .hint {
+    position: absolute;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    margin: 0;
+    padding: 0.375rem 0.875rem;
+    border-radius: 999px;
+    background-color: rgba($night, 0.88);
+    color: $cream;
+    font-size: $font-size-14;
+    line-height: $line-height-20;
+    pointer-events: none;
+    transition: opacity 0.4s ease-out;
+
+    &[data-done] {
+      opacity: 0;
+    }
+
+    .for-touch {
+      display: none;
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .for-mouse {
+        display: none;
+      }
+
+      .for-touch {
+        display: inline;
+      }
+    }
+  }
+
+  // Taken out of the wall while the viewer shows it.
+  .tile[data-away] .sheet {
+    visibility: hidden;
+  }
+
+  @media (hover: hover) {
+    .wall:has(.tile:hover) .tile:not(:hover) .sheet::after {
+      opacity: 0.45;
+    }
+
+    .tile:hover .sheet {
+      transform: translateZ(calc(var(--tile) * 0.12));
+      box-shadow: -1.5rem 2rem 3rem rgba(#000, 0.5);
+    }
+  }
+
+  .more.open-screens {
+    margin-top: 1.5rem;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+    transition: color 0.25s $ease-out-expo;
+
+    &:hover {
+      color: $apricot;
+    }
+
+    &:hover :global(svg) {
+      transform: scale(1.12);
+    }
+
+    &:focus-visible {
+      border-radius: 2px;
+      outline: 3px solid $apricot;
+      outline-offset: 3px;
+    }
+  }
+
+  // ---- viewer --------------------------------------------------------------
+
+  .viewer {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 4.5rem 1.5rem 2rem;
+    border: 0;
+    background: none;
+    color: $cream;
+    font-family: $font-outfit;
+
+    &[open] {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    &::backdrop {
+      background-color: rgba($night, 0.92);
+      transition: opacity 0.3s ease-out;
+    }
+
+    &[data-leaving]::backdrop {
+      opacity: 0;
+    }
+
+    @starting-style {
+      &[open]::backdrop {
+        opacity: 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      padding: 4rem 0.75rem 5.5rem;
+
+      &[open] {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  }
+
+  .viewer-figure {
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    min-width: 0;
+    margin: 0;
+  }
+
+  // As large as the window allows, in the shape of the screens.
+  .viewer-frame {
+    display: grid;
+    width: min(100%, calc((100dvh - 12rem) * 1.6), 1440px);
+    aspect-ratio: 16 / 10;
+    touch-action: pan-y;
+
+    @media (max-width: 640px) {
+      width: 100%;
+    }
+  }
+
+  .viewer-shot {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    background-color: $cream;
+    background-size: cover;
+    object-fit: cover;
+    object-position: top;
+    box-shadow: 0 2rem 5rem rgba(#000, 0.5);
+    cursor: zoom-out;
+  }
+
+  .viewer-caption {
+    display: flex;
+    justify-content: space-between;
+    gap: 2rem;
+    width: min(100%, calc((100dvh - 12rem) * 1.6), 1440px);
+    color: $cream;
+    font-size: $font-size-18;
+    line-height: $line-height-28;
+
+    @media (max-width: 640px) {
+      width: 100%;
+      font-size: $font-size-16;
+    }
+  }
+
+  .viewer-count {
+    color: $cream-muted;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .viewer-button {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: $night-tile-active;
+    color: $cream;
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease-out,
+      color 0.2s ease-out;
+
+    &:hover {
+      background-color: $apricot;
+      color: $night;
+    }
+
+    &:focus-visible {
+      outline: 3px solid $apricot;
+      outline-offset: 3px;
+    }
+
+    &.close {
+      position: absolute;
+      top: 1rem;
+      right: 1.5rem;
+    }
+
+    @media (max-width: 640px) {
+      &.previous,
+      &.next {
+        position: absolute;
+        bottom: 1.25rem;
+      }
+
+      &.previous {
+        left: calc(50% - 3.5rem);
+      }
+
+      &.next {
+        right: calc(50% - 3.5rem);
+      }
+
+      &.close {
+        right: 0.75rem;
+      }
     }
   }
 
@@ -321,8 +698,21 @@ const { t } = useLocale(Astro.currentLocale);
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .sheet,
+    .hint {
+      transition: none;
+    }
+
+    .tile:hover .sheet {
+      transform: none;
+    }
+
     .more :global(svg) {
       transition: none;
+    }
+
+    .more.open-screens:hover :global(svg) {
+      transform: none;
     }
 
     .more:hover :global(svg) {
