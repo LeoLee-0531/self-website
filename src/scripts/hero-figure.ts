@@ -94,6 +94,27 @@ const DEEP_BREATH = {
   first: { min: 9, max: 14 },
   gap: { min: 22, max: 48 },
 };
+// Left alone, the figure does something of its own now and then, one thing at
+// a time and never the same twice running: it stretches its neck to each side,
+// looks up and aside as if thinking, glances down at its own name (first
+// screen only), or nods off and starts awake (only once nobody has moved the
+// pointer for a while). Moving the pointer ends any of them at once. The arms
+// stay out of it: a wave and a neck rub were tried and looked unnatural on
+// this model. Seconds.
+const IDLE_EVENT = {
+  first: { min: 16, max: 24 },
+  gap: { min: 14, max: 30 },
+  still: 3,
+  dozeAfter: 20,
+  release: 6,
+};
+type IdleKind = "neck" | "think" | "name" | "doze" | "shift";
+const IDLE_LENGTH: Record<IdleKind, number> = { neck: 6.3, think: 3.6, name: 2.9, doze: 6.6, shift: 2.4 };
+// When the eyes shut for a moment during each, in seconds from its start.
+const IDLE_BLINKS: Record<IdleKind, number[]> = { neck: [3.2], think: [2.45], name: [1.75], doze: [5.4, 5.75], shift: [0.5] };
+// Shifting its weight, the figure settles on the other leg and stays there:
+// the trunk leans this far, in radians.
+const STANCE = 0.03;
 // Middle of a cord end, mirrored for the other one. A few of its triangles sit
 // in the model's skin meshes, so it moves as one piece wherever they are.
 const CORD_END = new Vector3(0.055, 0.222, 0.2);
@@ -303,6 +324,57 @@ function darkenNostrils(mesh: SkinnedMesh) {
   };
 }
 
+// The brows, mirrored: the middle of one in the face's bound space and how far
+// its skin reaches. Raised, the middle goes up by `lift` and the skin around
+// it follows less and less. `face` is the part of the head, around the point
+// between the eyes, that the pointer has to enter for the brows to go up;
+// they stay up for `hold` seconds and wait `rest` before the next time.
+const BROW = {
+  at: new Vector3(0.068, 0.73, 0.2),
+  size: new Vector3(0.08, 0.032, 0.09),
+  lift: 0.008,
+  face: { x: 0.1, up: 0.1, down: 0.17 },
+  up: 0.16,
+  hold: 0.6,
+  down: 0.45,
+  rest: 1.5,
+};
+
+/** Lets the brow skin slide up the forehead: `lift` is 0 at rest, 1 raised. */
+function raiseBrows(mesh: SkinnedMesh, lift: { value: number }) {
+  const material = mesh.material as MeshStandardMaterial;
+  const unpack = mesh.skeleton.boneInverses[0];
+  const { x, y, z } = new Vector3().setFromMatrixPosition(unpack);
+  const bind = { value: new Vector4(x, y, z, unpack.getMaxScaleOnAxis()) };
+  const before = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  material.customProgramCacheKey = () => `${key}-brows`;
+  const trial = import.meta.env.DEV ? (window as unknown as { __heroBrow?: number[] }).__heroBrow : undefined;
+  const at = trial ? new Vector3(trial[0], trial[1], trial[2]) : BROW.at;
+  const size = trial ? new Vector3(trial[3], trial[4], trial[5]) : BROW.size;
+  material.onBeforeCompile = (shader, gl) => {
+    before.call(material, shader, gl);
+    shader.uniforms.browBind = bind;
+    shader.uniforms.browAt = { value: at };
+    shader.uniforms.browSize = { value: size };
+    shader.uniforms.browLift = lift;
+    shader.uniforms.browReach = { value: trial ? trial[6] : BROW.lift };
+    shader.uniforms.browTint = { value: trial ? trial[7] : 0 };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform vec4 browBind;\nuniform vec3 browAt;\nuniform vec3 browSize;\nuniform float browLift;\nuniform float browReach;\nvarying float vBrow;")
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        vec3 browFrom = position * browBind.w + browBind.xyz;
+        vBrow = 1.0 - smoothstep(0.0, 1.0, length((vec3(abs(browFrom.x), browFrom.yz) - browAt) / browSize));
+        transformed.y += browLift * browReach * vBrow / browBind.w;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float browTint;\nvarying float vBrow;")
+      .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.0, 0.0), browTint * vBrow);");
+  };
+}
+
 /**
  * A deep breath, a given time in: how full the lungs are and how high the
  * shoulders sit, both 0 to 1. The shoulders let go faster than the air and
@@ -320,6 +392,70 @@ function deepBreathAt(time: number) {
   const drop = easeInOut(clamp01(u / 0.6));
   const dip = Math.sin(Math.PI * clamp01((u - 0.35) / 0.65));
   return { air: 1 - easeInOut(u), shoulders: 1 - drop - sink * dip };
+}
+
+/** 0 to 1 between two moments, eased. */
+function ramp(time: number, from: number, to: number) {
+  return easeInOut(clamp01((time - from) / (to - from)));
+}
+
+/** Up between the first two moments, down again between the last two. */
+function pulse(time: number, up: number, top: number, down: number, end: number) {
+  return ramp(time, up, top) * (1 - ramp(time, down, end));
+}
+
+/**
+ * What an idle event adds to the pose a given time in, in radians: the head
+ * (pitch is down), the eyes on top of where they look, and how far the lids
+ * close, 0 to 1. `side` is 1 or -1 and mirrors it.
+ */
+function idleEventAt(kind: IdleKind, time: number, side: number) {
+  // sway: how far the trunk swings past its lean, radians.
+  const add = { pitch: 0, yaw: 0, roll: 0, eyeYaw: 0, eyePitch: 0, lids: 0, sway: 0 };
+  if (kind === "neck") {
+    // Ear towards one shoulder, a hold, then the other; the eyes half close.
+    const first = pulse(time, 0, 1.1, 2.3, 3.3);
+    const second = pulse(time, 3.2, 4.2, 5.1, 6.2);
+    add.roll = side * (0.2 * first - 0.17 * second);
+    add.yaw = side * (0.05 * second - 0.06 * first);
+    add.pitch = 0.03 * (first + second);
+    add.lids = 0.32 * (first + second);
+  } else if (kind === "think") {
+    // The eyes go first, up and aside; the head follows and stays a while.
+    const eyes = pulse(time, 0, 0.45, 2.4, 2.9);
+    const head = pulse(time, 0.15, 1, 2.5, 3.5);
+    add.eyePitch = -0.2 * eyes;
+    add.eyeYaw = side * 0.3 * eyes;
+    add.pitch = -0.09 * head;
+    add.yaw = side * 0.1 * head;
+    add.roll = -side * 0.03 * head;
+  } else if (kind === "name") {
+    // A look down at the name under the chin, and back to the visitor.
+    const eyes = pulse(time, 0, 0.35, 1.7, 2.05);
+    const head = pulse(time, 0.1, 0.8, 1.8, 2.8);
+    add.eyePitch = 0.3 * eyes;
+    add.eyeYaw = side * 0.03 * eyes;
+    add.pitch = 0.1 * head;
+  } else if (kind === "shift") {
+    // The weight goes over to the other leg (the stance itself moves in the
+    // pose); the trunk swings a little past where it will rest, and the head
+    // dips as the weight comes off.
+    add.sway = side * 0.008 * pulse(time, 0.5, 1.1, 1.3, 2.3);
+    add.pitch = 0.025 * pulse(time, 0, 0.5, 0.7, 1.4);
+  } else {
+    // The lids grow heavy and the head sinks, catches itself once, sinks
+    // further with the eyes shut, then starts awake a little too far.
+    const droop = ramp(time, 0, 3.2);
+    const asleep = ramp(time, 3.2, 3.8);
+    const awake = ramp(time, 5, 5.16);
+    const lift = ramp(time, 5, 5.3) * 1.15 - 0.15 * ramp(time, 5.3, 6);
+    const sink = 0.1 * droop + 0.1 * ramp(time, 3, 4.6) + 0.05 * pulse(time, 2, 2.5, 2.6, 3);
+    add.pitch = sink * (1 - lift);
+    add.roll = side * 0.05 * droop * (1 - lift);
+    add.eyePitch = 0.08 * droop * (1 - awake);
+    add.lids = (0.7 * droop + 0.3 * asleep) * (1 - awake);
+  }
+  return add;
 }
 
 /** How full the lungs are, 0 to 1. Starts empty, like the poster. */
@@ -686,6 +822,10 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   const ray = new Vector3();
   const breath = { value: 0 };
   const deepAir = { value: 0 };
+  const browLift = { value: 0 };
+  // When the brows last went up, and whether the pointer is on the face.
+  let browStart = -Infinity;
+  let onFace = false;
   const lids: { lid: Mesh; shadow: Mesh }[] = [];
   // In seconds of the figure's own clock; the opening frame is always open-eyed.
   let blinkStart = -Infinity;
@@ -694,6 +834,14 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   let breathClock = 0;
   let deepStart = -Infinity;
   let chestRest = 0;
+  // The idle event that is running, if any. `hold` falls to 0 when the pointer cuts it short.
+  let idleEvent: { kind: IdleKind; start: number; side: number; hold: number; cut: boolean; blinks: number } | null = null;
+  let lastIdle: IdleKind | null = null;
+  let nextIdle = lerp(IDLE_EVENT.first.min, IDLE_EVENT.first.max, Math.random());
+  let stillFor = 0;
+  // Which leg carries the weight: the lean the trunk is heading for, and where it is.
+  let stanceTo = 0;
+  let stance = 0;
   let clipped = 0;
   let nextDeep = lerp(DEEP_BREATH.first.min, DEEP_BREATH.first.max, Math.random());
   let cloudStart = -Infinity;
@@ -810,6 +958,17 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     return view;
   }
 
+  function startIdle(kind: IdleKind) {
+    // A shift of weight always goes to the other leg.
+    const side = kind === "shift" ? (stanceTo > 0 ? -1 : 1) : Math.random() < 0.5 ? -1 : 1;
+    if (kind === "shift") stanceTo = side * STANCE;
+    idleEvent = { kind, start: elapsed, side, hold: 1, cut: false, blinks: 0 };
+    lastIdle = kind;
+    if (import.meta.env.DEV) console.debug(`hero idle: ${kind} at ${elapsed.toFixed(1)}s`);
+  }
+  // For checking an event without waiting for it: __heroIdle("doze") in the console.
+  if (import.meta.env.DEV) (window as unknown as { __heroIdle?: (kind: IdleKind) => void }).__heroIdle = startIdle;
+
   /** Centre between the eyes, in world space, for the current pose. */
   function readEyeCentre() {
     eyeCentre.set(0, 0, 0);
@@ -857,7 +1016,7 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     if (elapsed - deepStart >= deepLength) {
       const before = breathClock % cycle;
       breathClock += dt;
-      if (!reducedMotion && !opening && elapsed >= nextDeep && breathClock % cycle < before) {
+      if (!reducedMotion && !opening && !idleEvent && elapsed >= nextDeep && breathClock % cycle < before) {
         breathClock -= breathClock % cycle;
         deepStart = elapsed;
         nextDeep = elapsed + deepLength + lerp(DEEP_BREATH.gap.min, DEEP_BREATH.gap.max, Math.random());
@@ -879,8 +1038,37 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
 
     if (pointerMoved) sinceMove = 0;
     else sinceMove += dt;
+    // Idle events: one at a time, between deep breaths, and only when left alone.
+    stillFor = pointerMoved ? 0 : stillFor + dt;
+    const breathing = elapsed - deepStart < deepLength;
+    const settled = k < 0.02 || k > 0.98;
+    if (idleEvent) {
+      if (pointerMoved || !settled) idleEvent.cut = true;
+      if (idleEvent.cut) idleEvent.hold = damp(idleEvent.hold, 0, IDLE_EVENT.release, dt);
+      const time = elapsed - idleEvent.start;
+      const blinks = IDLE_BLINKS[idleEvent.kind];
+      if (!idleEvent.cut && idleEvent.blinks < blinks.length && time >= blinks[idleEvent.blinks]) {
+        idleEvent.blinks += 1;
+        blinkStart = elapsed;
+        nextBlink = elapsed + nextBlinkGap();
+      }
+      if (time >= IDLE_LENGTH[idleEvent.kind] || (idleEvent.cut && idleEvent.hold < 0.01)) {
+        idleEvent = null;
+        nextIdle = elapsed + lerp(IDLE_EVENT.gap.min, IDLE_EVENT.gap.max, Math.random());
+        // The next deep breath keeps its distance.
+        nextDeep = Math.max(nextDeep, elapsed + 4);
+      }
+    } else if (!reducedMotion && !opening && !breathing && settled && elapsed >= nextIdle && stillFor >= IDLE_EVENT.still) {
+      const kinds: IdleKind[] = ["neck", "think", "shift"];
+      if (k < 0.02) kinds.push("name");
+      if (stillFor >= IDLE_EVENT.dozeAfter) kinds.push("doze");
+      const choice = kinds.filter((kind) => kind !== lastIdle);
+      startIdle(choice[Math.floor(Math.random() * choice.length)]);
+    }
+    const extra = idleEvent ? idleEventAt(idleEvent.kind, elapsed - idleEvent.start, idleEvent.side) : null;
+    const extraHold = idleEvent ? idleEvent.hold : 0;
     pointerMoved = false;
-    const wander = !reducedMotion && !opening && (pointer === null || sinceMove > GLANCE.still);
+    const wander = !idleEvent && !reducedMotion && !opening && (pointer === null || sinceMove > GLANCE.still);
     if (!wander) {
       glance.toX = glance.toY = glance.toHeadX = glance.toHeadY = 0;
       glance.back = false;
@@ -915,7 +1103,8 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     figure.rotation.y = pose.body;
     // The trunk: the ribs turn after the head, and weight drifts between the legs.
     pose.chest = settle(pose.chest, CHEST_SHARE * pose.headTurn, 2.5);
-    const lean = idle * WEIGHT_SHIFT * (Math.sin(elapsed * 0.23 + 0.5) + 0.4 * Math.sin(elapsed * 0.51));
+    stance = reducedMotion ? 0 : damp(stance, stanceTo, 2.2, dt);
+    const lean = idle * WEIGHT_SHIFT * (Math.sin(elapsed * 0.23 + 0.5) + 0.4 * Math.sin(elapsed * 0.51)) + stance + (extra ? extra.sway * extraHold : 0);
     const ribs = (1 - WEIGHT_SHIFT_RIBS) * lean;
     rig.spine?.rotation.set(0, 0, lean);
     rig.chest?.rotation.set(-DEEP_BREATH.ribs * deep.air, pose.chest, -WEIGHT_SHIFT_RIBS * lean);
@@ -941,6 +1130,15 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
       lookX = camera.position.x + ray.x * reach - eyeCentre.x;
       lookY = camera.position.y + ray.y * reach - eyeCentre.y;
     }
+    // The pointer coming onto the face raises the brows for a moment.
+    const facing = pointer !== null && follow && k < 0.02 && Math.abs(lookX) < BROW.face.x && lookY < BROW.face.up && lookY > -BROW.face.down;
+    if (facing && !onFace && elapsed - browStart > BROW.up + BROW.hold + BROW.down + BROW.rest) {
+      browStart = elapsed;
+      if (import.meta.env.DEV) console.debug(`hero brows: up at ${elapsed.toFixed(1)}s`);
+    }
+    onFace = facing;
+    const trialLift = import.meta.env.DEV ? (window as unknown as { __heroBrowUp?: number }).__heroBrowUp : undefined;
+    browLift.value = trialLift ?? pulse(elapsed - browStart, 0, BROW.up, BROW.up + BROW.hold, BROW.up + BROW.hold + BROW.down);
     look.x = settle(look.x, lookX, 16);
     look.y = settle(look.y, lookY, 16);
     const depth = view * POINTER_DEPTH;
@@ -962,7 +1160,12 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     pose.headTurn = clampAbs(headYaw - pose.body, HEAD_MAX_YAW);
     pose.yaw = settle(pose.yaw, pose.headTurn - pose.chest, 5);
     pose.pitch = settle(pose.pitch, clampAbs(headPitch, HEAD_MAX_PITCH), 5);
-    head.rotation.set(pose.pitch, pose.yaw, tilt - ribs, "YXZ");
+    head.rotation.set(
+      pose.pitch + (extra ? extra.pitch * extraHold : 0),
+      pose.yaw + (extra ? extra.yaw * extraHold : 0),
+      tilt - ribs + (extra ? extra.roll * extraHold : 0),
+      "YXZ",
+    );
     head.updateMatrixWorld();
     readEyeCentre();
 
@@ -975,14 +1178,14 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     for (const eye of eyes) {
       ray.copy(aim).sub(eyeCentre);
       ray.x += (eyeCentre.x - eye.position.x) * pose.vergence;
-      const yaw = clampAbs(Math.atan2(ray.x, ray.z) + glance.x, EYE_MAX_YAW);
-      const pitch = clampEyePitch(Math.atan2(-ray.y, Math.hypot(ray.x, ray.z)) + glance.y);
+      const yaw = clampAbs(Math.atan2(ray.x, ray.z) + glance.x + (extra ? extra.eyeYaw * extraHold : 0), EYE_MAX_YAW);
+      const pitch = clampEyePitch(Math.atan2(-ray.y, Math.hypot(ray.x, ray.z)) + glance.y + (extra ? extra.eyePitch * extraHold : 0));
       eye.rotation.set(pitch, yaw, 0, "YXZ");
     }
     // Each lid rests where its eye lets it, and a blink shuts it from there.
     lids.forEach(({ lid, shadow }, i) => {
       const open = LID_OPEN + Math.max(0, (eyes[i].rotation.x * 180) / Math.PI - LID_FOLLOW_FROM);
-      const angle = lerp(open, LID_SHUT, shut);
+      const angle = lerp(open, LID_SHUT, Math.max(shut, extra ? extra.lids * extraHold : 0));
       lid.rotation.x = (angle * Math.PI) / 180;
       const material = shadow.material as MeshBasicMaterial;
       material.opacity = LID_SHADOW.darkness * smoothstep(0, LID_SHADOW.from, angle - LID_OPEN);
@@ -1077,7 +1280,10 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
       chestRest = rig.chest?.position.y ?? 0;
       const face = findFace(model);
       if (face) {
-        if ((face as SkinnedMesh).isSkinnedMesh) darkenNostrils(face as SkinnedMesh);
+        if ((face as SkinnedMesh).isSkinnedMesh) {
+          darkenNostrils(face as SkinnedMesh);
+          raiseBrows(face as SkinnedMesh, browLift);
+        }
         const skin = face.material as MeshStandardMaterial;
         const lidMaterial = new MeshStandardMaterial({
           name: "lid",
