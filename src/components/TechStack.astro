@@ -1,6 +1,7 @@
 ---
 import SectionHeader from "./SectionHeader.astro";
 import { useLocale } from "../i18n";
+import { filledIcon, mysqlDolphin, openaiMark } from "../data/tech-icons";
 
 interface Props {
   className?: string;
@@ -17,6 +18,10 @@ const SI = (slug: string) => `https://cdn.simpleicons.org/${slug}/${FLOOR}`;
 const networkIcon = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23${FLOOR}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='5' r='2'/%3E%3Ccircle cx='5' cy='19' r='2'/%3E%3Ccircle cx='19' cy='19' r='2'/%3E%3Cline x1='12' y1='7' x2='5' y2='17'/%3E%3Cline x1='12' y1='7' x2='19' y2='17'/%3E%3Cline x1='5' y1='19' x2='19' y2='19'/%3E%3C/svg%3E`;
 
 const icons: Record<string, string> = {
+  claude: SI("claude"),
+  codex: filledIcon(openaiMark, FLOOR),
+  pytorch: SI("pytorch"),
+  ubuntu: SI("ubuntu"),
   docker: SI("docker"),
   nginx: SI("nginx"),
   network: networkIcon,
@@ -35,6 +40,12 @@ const icons: Record<string, string> = {
   nextjs: SI("nextdotjs"),
   react: SI("react"),
   express: SI("express"),
+  mysql: filledIcon(mysqlDolphin, FLOOR),
+  redis: SI("redis"),
+  astro: SI("astro"),
+  threejs: SI("threedotjs"),
+  cloudflare: SI("cloudflare"),
+  proxmox: SI("proxmox"),
 };
 
 const TILE = 108;
@@ -235,6 +246,106 @@ const skills: Skill[] = [
     tabletRow: 4,
     mobileCol: 5,
     mobileRow: 4,
+  },
+  {
+    name: "Three.js",
+    icon: "threejs",
+    col: 2,
+    row: 1,
+    tabletCol: 7,
+    tabletRow: 0,
+    mobileCol: 6,
+    mobileRow: 0,
+  },
+  {
+    name: "Astro",
+    icon: "astro",
+    col: 7,
+    row: 1,
+    tabletCol: 8,
+    tabletRow: 1,
+    mobileCol: 8,
+    mobileRow: 0,
+  },
+  {
+    name: "Redis",
+    icon: "redis",
+    col: 2,
+    row: 2,
+    tabletCol: 5,
+    tabletRow: 5,
+    mobileCol: 5,
+    mobileRow: 5,
+  },
+  {
+    name: "MySQL",
+    icon: "mysql",
+    col: 8,
+    row: 2,
+    tabletCol: 8,
+    tabletRow: 2,
+    mobileCol: 8,
+    mobileRow: 2,
+  },
+  {
+    name: "Cloudflare",
+    icon: "cloudflare",
+    col: 8,
+    row: 3,
+    tabletCol: 8,
+    tabletRow: 3,
+    mobileCol: 8,
+    mobileRow: 3,
+  },
+  {
+    name: "Proxmox",
+    icon: "proxmox",
+    col: 6,
+    row: 5,
+    tabletCol: 6,
+    tabletRow: 5,
+    mobileCol: 3,
+    mobileRow: 5,
+  },
+  {
+    name: "Ubuntu",
+    icon: "ubuntu",
+    col: 5,
+    row: 5,
+    tabletCol: 2,
+    tabletRow: 2,
+    mobileCol: 4,
+    mobileRow: 6,
+  },
+  {
+    name: "Claude",
+    icon: "claude",
+    col: 3,
+    row: 0,
+    tabletCol: 5,
+    tabletRow: 0,
+    mobileCol: 7,
+    mobileRow: 0,
+  },
+  {
+    name: "Codex",
+    icon: "codex",
+    col: 4,
+    row: 0,
+    tabletCol: 6,
+    tabletRow: 0,
+    mobileCol: 2,
+    mobileRow: 4,
+  },
+  {
+    name: "PyTorch",
+    icon: "pytorch",
+    col: 5,
+    row: 0,
+    tabletCol: 3,
+    tabletRow: 1,
+    mobileCol: 2,
+    mobileRow: 5,
   },
 ];
 
