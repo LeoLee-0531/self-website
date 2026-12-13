@@ -1,3 +1,5 @@
+@use "sass:color";
+
 // color
 // The hero is one stone-coloured field that darkens into night; cream is the
 // only type colour and apricot only marks interaction.
@@ -12,7 +14,7 @@ $night-panel: #20241f;
 $night-tile: #262b25;
 $night-tile-active: #343b33;
 // Hairlines and borders on night surfaces.
-$night-line: mix($cream, $night, 14%);
+$night-line: color.mix($cream, $night, 14%);
 
 $apricot: #f0b98a;
 
