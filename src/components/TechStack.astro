@@ -176,8 +176,8 @@ const skills: Skill[] = [
   {
     name: "Three.js",
     icon: "threejs",
-    col: 2,
-    row: 1,
+    col: 6,
+    row: 0,
   },
   {
     name: "Astro",
@@ -188,8 +188,8 @@ const skills: Skill[] = [
   {
     name: "Redis",
     icon: "redis",
-    col: 2,
-    row: 2,
+    col: 7,
+    row: 5,
   },
   {
     name: "MySQL",
@@ -618,6 +618,32 @@ const skillMapMobile = new Map(skills.map((s) => [`${s.col + 1}-${s.row + 2}`, s
   :global([data-gliding]) .skill-icon,
   .grid-container[data-dragging] .skill-icon {
     pointer-events: none;
+  }
+
+  // Below 1360 px the whole board no longer fits the card: it gets a little
+  // smaller and moves left and up, so the tools at both ends stay in view.
+  @media (min-width: 1025px) and (max-width: 1099px) {
+    .iso-wrapper {
+      --iso-scale: 0.8;
+      --iso-tx-offset: -136px;
+      --iso-ty-offset: -52px;
+    }
+  }
+
+  @media (min-width: 1100px) and (max-width: 1199px) {
+    .iso-wrapper {
+      --iso-scale: 0.86;
+      --iso-tx-offset: -115px;
+      --iso-ty-offset: -36px;
+    }
+  }
+
+  @media (min-width: 1200px) and (max-width: 1359px) {
+    .iso-wrapper {
+      --iso-scale: 0.93;
+      --iso-tx-offset: -80px;
+      --iso-ty-offset: -24px;
+    }
   }
 
   @media (max-width: 1024px) {
