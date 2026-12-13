@@ -73,8 +73,17 @@ function tools() {
         const fall = animate(tile, { transform: [above, "none"] }, { type: spring, bounce: 0.3, duration: 0.6, delay });
         const appear = animate(tile, { opacity: [0, 1] }, { duration: 0.25, delay, ease: "easeOut" });
         return Promise.all([fall, appear]).then(() => {
-          // Only what was set here: the tile keeps its place on the grid.
-          for (const property of ["transition", "opacity", "transform", "z-index"]) tile.style.removeProperty(property);
+          // Only what was set here: the tile keeps its place on the grid. The
+          // landed place is written down and taken away while transitions are
+          // still off, and they come back only after that: WebKit starts a
+          // transition from the inline value under the animation (in the
+          // air), so removing all at once dropped each tile a second time.
+          tile.style.transform = "none";
+          tile.style.opacity = "1";
+          tile.getBoundingClientRect();
+          for (const property of ["opacity", "transform", "z-index"]) tile.style.removeProperty(property);
+          tile.getBoundingClientRect();
+          tile.style.removeProperty("transition");
         });
       });
       Promise.all(lit).then(() => release([card]));
