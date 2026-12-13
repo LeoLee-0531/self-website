@@ -61,10 +61,6 @@ type Skill = {
   icon: string;
   col: number;
   row: number;
-  tabletCol?: number;
-  tabletRow?: number;
-  mobileCol?: number;
-  mobileRow?: number;
   small?: boolean;
 };
 
@@ -74,280 +70,168 @@ const skills: Skill[] = [
     icon: "typescript",
     col: 3,
     row: 1,
-    tabletCol: 4,
-    tabletRow: 1,
-    mobileCol: 5,
-    mobileRow: 1,
   },
   {
     name: "Javascript",
     icon: "javascript",
     col: 4,
     row: 1,
-    tabletCol: 5,
-    tabletRow: 1,
-    mobileCol: 6,
-    mobileRow: 1,
   },
   {
     name: "React",
     icon: "react",
     col: 5,
     row: 1,
-    tabletCol: 6,
-    tabletRow: 1,
-    mobileCol: 7,
-    mobileRow: 1,
   },
   {
     name: "Next.js",
     icon: "nextjs",
     col: 6,
     row: 1,
-    tabletCol: 7,
-    tabletRow: 1,
-    mobileCol: 8,
-    mobileRow: 1,
   },
   {
     name: "node.js",
     icon: "nodejs",
     col: 3,
     row: 2,
-    tabletCol: 3,
-    tabletRow: 2,
-    mobileCol: 4,
-    mobileRow: 2,
   },
   {
     name: "Express",
     icon: "express",
     col: 4,
     row: 2,
-    tabletCol: 4,
-    tabletRow: 2,
-    mobileCol: 5,
-    mobileRow: 2,
   },
   {
     name: "Prisma",
     icon: "prisma",
     col: 5,
     row: 2,
-    tabletCol: 5,
-    tabletRow: 2,
-    mobileCol: 6,
-    mobileRow: 2,
   },
   {
     name: "Postgres",
     icon: "postgresql",
     col: 6,
     row: 2,
-    tabletCol: 6,
-    tabletRow: 2,
-    mobileCol: 4,
-    mobileRow: 5,
   },
   {
     name: "Mongo",
     icon: "mongodb",
     col: 7,
     row: 2,
-    tabletCol: 7,
-    tabletRow: 2,
-    mobileCol: 7,
-    mobileRow: 2,
   },
   {
     name: "Docker",
     icon: "docker",
     col: 3,
     row: 3,
-    tabletCol: 3,
-    tabletRow: 3,
-    mobileCol: 3,
-    mobileRow: 3,
   },
   {
     name: "Git",
     icon: "git",
     col: 4,
     row: 3,
-    tabletCol: 4,
-    tabletRow: 3,
-    mobileCol: 4,
-    mobileRow: 3,
   },
   {
     name: "Linux",
     icon: "linux",
     col: 5,
     row: 3,
-    tabletCol: 5,
-    tabletRow: 3,
-    mobileCol: 5,
-    mobileRow: 3,
   },
   {
     name: "Nginx",
     icon: "nginx",
     col: 6,
     row: 3,
-    tabletCol: 6,
-    tabletRow: 3,
-    mobileCol: 6,
-    mobileRow: 3,
   },
   {
     name: "Tailwind",
     icon: "tailwindcss",
     col: 7,
     row: 3,
-    tabletCol: 7,
-    tabletRow: 3,
-    mobileCol: 7,
-    mobileRow: 3,
   },
   {
     name: "Sass",
     icon: "sass",
     col: 7,
     row: 4,
-    tabletCol: 7,
-    tabletRow: 4,
-    mobileCol: 6,
-    mobileRow: 4,
   },
   {
     name: "Python",
     icon: "python",
     col: 4,
     row: 4,
-    tabletCol: 4,
-    tabletRow: 4,
-    mobileCol: 3,
-    mobileRow: 4,
   },
   {
     name: "Figma",
     icon: "figma",
     col: 5,
     row: 4,
-    tabletCol: 5,
-    tabletRow: 4,
-    mobileCol: 4,
-    mobileRow: 4,
   },
   {
     name: "Network",
     icon: "network",
     col: 6,
     row: 4,
-    tabletCol: 6,
-    tabletRow: 4,
-    mobileCol: 5,
-    mobileRow: 4,
   },
   {
     name: "Three.js",
     icon: "threejs",
     col: 2,
     row: 1,
-    tabletCol: 7,
-    tabletRow: 0,
-    mobileCol: 6,
-    mobileRow: 0,
   },
   {
     name: "Astro",
     icon: "astro",
     col: 7,
     row: 1,
-    tabletCol: 8,
-    tabletRow: 1,
-    mobileCol: 8,
-    mobileRow: 0,
   },
   {
     name: "Redis",
     icon: "redis",
     col: 2,
     row: 2,
-    tabletCol: 5,
-    tabletRow: 5,
-    mobileCol: 5,
-    mobileRow: 5,
   },
   {
     name: "MySQL",
     icon: "mysql",
     col: 8,
     row: 2,
-    tabletCol: 8,
-    tabletRow: 2,
-    mobileCol: 8,
-    mobileRow: 2,
   },
   {
     name: "Cloudflare",
     icon: "cloudflare",
     col: 8,
     row: 3,
-    tabletCol: 8,
-    tabletRow: 3,
-    mobileCol: 8,
-    mobileRow: 3,
   },
   {
     name: "Proxmox",
     icon: "proxmox",
     col: 6,
     row: 5,
-    tabletCol: 6,
-    tabletRow: 5,
-    mobileCol: 3,
-    mobileRow: 5,
   },
   {
     name: "Ubuntu",
     icon: "ubuntu",
     col: 5,
     row: 5,
-    tabletCol: 2,
-    tabletRow: 2,
-    mobileCol: 4,
-    mobileRow: 6,
   },
   {
     name: "Claude",
     icon: "claude",
     col: 3,
     row: 0,
-    tabletCol: 5,
-    tabletRow: 0,
-    mobileCol: 7,
-    mobileRow: 0,
   },
   {
     name: "Codex",
     icon: "codex",
     col: 4,
     row: 0,
-    tabletCol: 6,
-    tabletRow: 0,
-    mobileCol: 2,
-    mobileRow: 4,
   },
   {
     name: "PyTorch",
     icon: "pytorch",
     col: 5,
     row: 0,
-    tabletCol: 3,
-    tabletRow: 1,
-    mobileCol: 2,
-    mobileRow: 5,
   },
 ];
 
@@ -358,12 +242,11 @@ const tiles = Array.from({ length: COLS * (ROWS + ROWS_ABOVE) }, (_, i) => ({
 
 // "col-row" → skill lookup per breakpoint
 const skillMap = new Map(skills.map((s) => [`${s.col}-${s.row}`, s]));
-const skillMapTablet = new Map(
-  skills.map((s) => [`${s.tabletCol ?? s.col}-${s.tabletRow ?? s.row}`, s]),
-);
-const skillMapMobile = new Map(
-  skills.map((s) => [`${s.mobileCol ?? s.col}-${s.mobileRow ?? s.row}`, s]),
-);
+// Tablets and phones show the desktop layout further down and to the right,
+// where all of it fits between the card's top and bottom; a finger drags the
+// board sideways for the rest (tech-board.ts).
+const skillMapTablet = new Map(skills.map((s) => [`${s.col + 1}-${s.row + 2}`, s]));
+const skillMapMobile = new Map(skills.map((s) => [`${s.col + 1}-${s.row + 2}`, s]));
 ---
 
 <section class={`tech-stack ${className}`} id="tech-stack">
@@ -475,9 +358,14 @@ const skillMapMobile = new Map(
           }
         </div>
       </div>
+      <p class="hint" data-hint hidden>{t({ en: "Drag to see more", zh: "拖曳看更多" })}</p>
     </div>
   </div>
 </section>
+
+<script>
+  import "../scripts/tech-board";
+</script>
 
 <style lang="scss">
   @use "sass:list";
@@ -509,6 +397,32 @@ const skillMapMobile = new Map(
     display: flex;
     align-items: center;
     justify-content: center;
+
+    // Sideways the board is dragged (tech-board.ts); up and down scrolls the page.
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  // Says once that the board goes on, and leaves when the visitor has dragged it.
+  .hint {
+    position: absolute;
+    z-index: 1;
+    right: 1rem;
+    bottom: 1rem;
+    margin: 0;
+    padding: 0.375rem 0.875rem;
+    border-radius: 999px;
+    background-color: rgba($night, 0.88);
+    color: $cream;
+    font-size: $font-size-14;
+    line-height: $line-height-20;
+    pointer-events: none;
+    transition: opacity 0.4s ease-out;
+
+    &[data-done] {
+      opacity: 0;
+    }
   }
 
   // Oversized so the rotated grid fills the card edge-to-edge
@@ -523,7 +437,7 @@ const skillMapMobile = new Map(
     --iso-ty-offset: -14px;
     --iso-scale: 1;
     transform: translate(
-        calc(var(--iso-tx) + var(--iso-tx-offset)),
+        calc(var(--iso-tx) + var(--iso-tx-offset) + var(--pan, 0px)),
         calc(var(--iso-ty) + var(--iso-ty-offset))
       )
       scale(var(--iso-scale)) rotate(-28.29deg) scaleY(0.83) skewX(27deg);
@@ -595,6 +509,32 @@ const skillMapMobile = new Map(
     }
   }
 
+  // A tool tile picked out: under a mouse, or for a moment after a tap.
+  @mixin lit {
+    --settle: 0s; // in front at once, back only when the light is out
+    z-index: 1;
+    background-color: $apricot;
+    box-shadow: edge(8, #f9dcc0);
+    transform: translateX(8px) translateY(-8px);
+
+    &::before {
+      opacity: 1;
+    }
+
+    // Covers the place the tile has left, so it never slips from the pointer.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 -8px -8px;
+    }
+
+    @include carved($night, #b37d51, #ffe6cd);
+
+    img {
+      filter: brightness(0);
+    }
+  }
+
   // Skill icon tiles
   .skill-icon {
     position: absolute;
@@ -633,29 +573,16 @@ const skillMapMobile = new Map(
       }
     }
 
-    &.active:hover {
-      --settle: 0s; // in front at once, back only when the light is out
-      z-index: 1;
-      background-color: $apricot;
-      box-shadow: edge(8, #f9dcc0);
-      transform: translateX(8px) translateY(-8px);
-
-      &::before {
-        opacity: 1;
+    // Only where there is a real hover: a touch screen would keep the light
+    // on after a tap. There a tap lights the tile for a moment (tech-board.ts).
+    @media (hover: hover) {
+      &.active:hover {
+        @include lit;
       }
+    }
 
-      // Covers the place the tile has left, so it never slips from the pointer.
-      &::after {
-        content: "";
-        position: absolute;
-        inset: 0 0 -8px -8px;
-      }
-
-      @include carved($night, #b37d51, #ffe6cd);
-
-      img {
-        filter: brightness(0);
-      }
+    &.active.lit {
+      @include lit;
     }
 
     .icon-wrapper {
@@ -688,7 +615,8 @@ const skillMapMobile = new Map(
   }
 
   // Tiles passing under a resting pointer would flash, see section-stops.ts.
-  :global([data-gliding]) .skill-icon {
+  :global([data-gliding]) .skill-icon,
+  .grid-container[data-dragging] .skill-icon {
     pointer-events: none;
   }
 
@@ -699,6 +627,9 @@ const skillMapMobile = new Map(
     .iso-wrapper {
       --iso-scale: 0.9;
       --iso-tx-offset: -100px;
+      // Centres the tools between the card's top and bottom across tablet
+      // widths (--iso-ty moves with the width too).
+      --iso-ty-offset: calc(-17px - 7.1vw);
     }
   }
 
@@ -709,7 +640,7 @@ const skillMapMobile = new Map(
     .iso-wrapper {
       --iso-scale: 0.7;
       --iso-tx-offset: -150px;
-      --iso-ty-offset: -100px;
+      --iso-ty-offset: -131px;
     }
   }
 </style>
