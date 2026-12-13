@@ -480,6 +480,8 @@ const skillMapMobile = new Map(
 </section>
 
 <style lang="scss">
+  @use "sass:list";
+
   // Section Wrapper
   .tech-stack {
     padding: 6rem 0;
@@ -569,7 +571,7 @@ const skillMapMobile = new Map(
   @function edge($depth, $color, $from: 1) {
     $steps: ();
     @for $i from $from through $depth {
-      $steps: append($steps, #{-$i}px #{$i}px 0 $color, comma);
+      $steps: list.append($steps, #{-$i}px #{$i}px 0 $color, comma);
     }
     @return $steps;
   }
