@@ -70,6 +70,18 @@ const DESK_LOOK = { x: -0.42, y: -0.36 };
 // The head drifts a little from side to side, so the figure also reads as 3D
 // on touch screens.
 const IDLE_YAW = 0.025;
+// After the last finger lifts, the eyes stay on that spot this long, in seconds.
+const TOUCH_HOLD = 1.5;
+// Tilting a phone turns the gaze the way the visitor moved relative to the
+// screen, so the figure keeps eye contact. "full": degrees of tilt for the
+// whole reach; "reach": how far the gaze then goes, in figure heights (like
+// DESK_LOOK); "settle": how fast the resting angle follows the phone, per
+// second, so a phone held still at any angle is looked at straight again;
+// "moved": the share of the reach that counts as being moved (it cuts idle
+// events short and stops wandering glances); "jump": a change in one reading
+// this big, in degrees, is a wrap-around or a new grip and starts afresh.
+const TILT = { full: 18, reach: 0.3, settle: 0.5, moved: 0.2, jump: 45 };
+const touchScreen = window.matchMedia("(hover: none) and (pointer: coarse)");
 // One quiet breath, in seconds: in, out, then a short rest.
 const BREATH_IN = 1.7;
 const BREATH_OUT = 2.4;
@@ -264,6 +276,8 @@ export type HeroFigureOptions = {
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const clampEyePitch = (v: number) => Math.min(EYE_MAX_DOWN, Math.max(-EYE_MAX_UP, v));
 const clampAbs = (v: number, max: number) => Math.min(max, Math.max(-max, v));
+// An angle in degrees brought into -180 to 180.
+const wrapDegrees = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const easeInOut = (t: number) => t * t * (3 - 2 * t);
 // Frame-rate independent exponential smoothing.
@@ -851,6 +865,12 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   let nextGlance = GLANCE.gap.max;
   let pointerMoved = false;
   let sinceMove = Infinity;
+  // Phone tilt in degrees on the screen's own axes: the latest reading, the
+  // angle it is held at, and the gaze that makes (-1 to 1 of TILT.reach).
+  const tiltNow = { x: 0, y: 0 };
+  const tiltRest = { x: 0, y: 0 };
+  const tiltLook = { x: 0, y: 0 };
+  let tiltSeen = false;
   let scroll = 0;
   // Scroll distance of the move behind the card, 0 when there is none.
   let travel = 0;
@@ -1036,6 +1056,16 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     }
     const shut = blinkAt(elapsed - blinkStart);
 
+    // Phone tilt: the resting angle follows the phone, and what is left is the gaze.
+    if (tiltSeen) {
+      const follows = 1 - Math.exp(-TILT.settle * dt);
+      tiltRest.x += (tiltNow.x - tiltRest.x) * follows;
+      tiltRest.y += (tiltNow.y - tiltRest.y) * follows;
+      tiltLook.x = clampAbs((tiltNow.x - tiltRest.x) / TILT.full, 1);
+      tiltLook.y = clampAbs((tiltNow.y - tiltRest.y) / TILT.full, 1);
+    }
+    const tilted = Math.hypot(tiltLook.x, tiltLook.y) > TILT.moved;
+    if (tilted) pointerMoved = true;
     if (pointerMoved) sinceMove = 0;
     else sinceMove += dt;
     // Idle events: one at a time, between deep breaths, and only when left alone.
@@ -1068,7 +1098,7 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     const extra = idleEvent ? idleEventAt(idleEvent.kind, elapsed - idleEvent.start, idleEvent.side) : null;
     const extraHold = idleEvent ? idleEvent.hold : 0;
     pointerMoved = false;
-    const wander = !idleEvent && !reducedMotion && !opening && (pointer === null || sinceMove > GLANCE.still);
+    const wander = !idleEvent && !reducedMotion && !opening && ((pointer === null && !tilted) || sinceMove > GLANCE.still);
     if (!wander) {
       glance.toX = glance.toY = glance.toHeadX = glance.toHeadY = 0;
       glance.back = false;
@@ -1129,6 +1159,10 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
       const reach = (eyeCentre.z - camera.position.z) / ray.z;
       lookX = camera.position.x + ray.x * reach - eyeCentre.x;
       lookY = camera.position.y + ray.y * reach - eyeCentre.y;
+    } else if (!reducedMotion && !opening) {
+      // No finger or pointer: a tilted phone moves the gaze instead.
+      lookX += tiltLook.x * TILT.reach * (1 - k);
+      lookY += tiltLook.y * TILT.reach * (1 - k);
     }
     // The pointer coming onto the face raises the brows for a moment.
     const facing = pointer !== null && follow && k < 0.02 && Math.abs(lookX) < BROW.face.x && lookY < BROW.face.up && lookY > -BROW.face.down;
@@ -1225,9 +1259,58 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     requestFrame();
   }
 
-  function onPointerLeave() {
+  function onPointerLeave(event: PointerEvent) {
+    // A lifted or scrolling finger also "leaves"; touches let go on their own.
+    if (event.pointerType === "touch") return;
     pointer = null;
     requestFrame();
+  }
+
+  // Touch screens have no hover, so the figure looks at the finger instead,
+  // and back at the visitor a moment after it lifts. Touch events, not
+  // pointer ones: those are cancelled as soon as the page starts to scroll.
+  let touchRelease = 0;
+  function onTouch(event: TouchEvent) {
+    const touch = event.touches[0];
+    if (!touch) return;
+    window.clearTimeout(touchRelease);
+    pointer = { x: touch.clientX, y: touch.clientY };
+    pointerMoved = true;
+    requestFrame();
+  }
+
+  // Turning the phone about the screen's upright axis, its right edge going
+  // away, puts the visitor to the right of the figure; its top coming nearer
+  // puts them above. beta turns about the phone's long-side axis, gamma about
+  // its short one, so which is which depends on how the screen is turned.
+  function onOrientation(event: DeviceOrientationEvent) {
+    if (event.beta === null || event.gamma === null) return;
+    const { beta, gamma } = event;
+    const angle = (((screen.orientation?.angle ?? 0) % 360) + 360) % 360;
+    const [x, y] =
+      angle === 90 ? [beta, -gamma] : angle === 180 ? [-gamma, -beta] : angle === 270 ? [-beta, gamma] : [gamma, beta];
+    const jumped = Math.abs(wrapDegrees(x - tiltNow.x)) > TILT.jump || Math.abs(wrapDegrees(y - tiltNow.y)) > TILT.jump;
+    if (!tiltSeen || jumped) {
+      tiltRest.x = x;
+      tiltRest.y = y;
+    } else {
+      // Keep the resting angle on the same side of a wrap as the reading.
+      tiltRest.x = x - wrapDegrees(x - tiltRest.x);
+      tiltRest.y = y - wrapDegrees(y - tiltRest.y);
+    }
+    tiltNow.x = x;
+    tiltNow.y = y;
+    tiltSeen = true;
+    requestFrame();
+  }
+
+  function onTouchEnd(event: TouchEvent) {
+    if (event.touches.length) return;
+    window.clearTimeout(touchRelease);
+    touchRelease = window.setTimeout(() => {
+      pointer = null;
+      requestFrame();
+    }, TOUCH_HOLD * 1000);
   }
 
   const resizeObserver = new ResizeObserver(resize);
@@ -1238,6 +1321,16 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
 
   window.addEventListener("pointermove", onPointerMove, { passive: true });
   document.documentElement.addEventListener("pointerleave", onPointerLeave);
+  window.addEventListener("touchstart", onTouch, { passive: true });
+  window.addEventListener("touchmove", onTouch, { passive: true });
+  window.addEventListener("touchend", onTouchEnd, { passive: true });
+  window.addEventListener("touchcancel", onTouchEnd, { passive: true });
+  // Android phones report tilt freely. iOS reports it only after a permission
+  // prompt, which the page does not raise, so there the listener hears nothing.
+  // (Chrome also has requestPermission, so its presence does not mean iOS.)
+  if (!reducedMotion && touchScreen.matches && "DeviceOrientationEvent" in window) {
+    window.addEventListener("deviceorientation", onOrientation);
+  }
   window.addEventListener("scroll", readScroll, { passive: true });
   resizeObserver.observe(stage);
   if (desk) resizeObserver.observe(desk);
@@ -1315,6 +1408,12 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     disposed = true;
     window.removeEventListener("pointermove", onPointerMove);
     document.documentElement.removeEventListener("pointerleave", onPointerLeave);
+    window.removeEventListener("touchstart", onTouch);
+    window.removeEventListener("touchmove", onTouch);
+    window.removeEventListener("touchend", onTouchEnd);
+    window.removeEventListener("touchcancel", onTouchEnd);
+    window.clearTimeout(touchRelease);
+    window.removeEventListener("deviceorientation", onOrientation);
     window.removeEventListener("scroll", readScroll);
     resizeObserver.disconnect();
     visibilityObserver.disconnect();
