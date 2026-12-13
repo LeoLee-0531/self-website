@@ -138,6 +138,13 @@ const CORD_END = new Vector3(0.055, 0.222, 0.2);
 // lid and the corners are covered. Measure again if the model changes.
 const LID_OPEN = -15;
 const LID_SHUT = 22;
+// Where the lid's edge rests while the eyes look straight ahead: low enough to
+// cover the top of the iris, as a heavy single lid does.
+const LID_REST = -9;
+// The share of the eye's turn down that the lid follows.
+const LID_FOLLOW_DOWN = 0.35;
+// The iris, as a share of its painted size.
+const IRIS_SCALE = 0.88;
 // Like a real one, the upper lid follows the eye down, degree for degree, once
 // the eye turns more than this many degrees down in the head. At rest the eyes
 // already look 3° down, to the low camera, and a wandering glance adds up to
@@ -338,6 +345,58 @@ function darkenNostrils(mesh: SkinnedMesh) {
   };
 }
 
+// The lower face, in the model's bind pose: nose and mouth sit `lift` higher,
+// the mouth is narrower by the share `narrow`, and the jaw's corners stand
+// `jaw` further out, each fading with distance from its middle.
+const FACE_SHAPE = {
+  lift: 0.008,
+  features: { at: new Vector3(0, 0.585, 0.2), size: new Vector3(0.075, 0.07, 0.12) },
+  narrow: 0.08,
+  mouth: { at: new Vector3(0, 0.557, 0.2), size: new Vector3(0.07, 0.035, 0.12) },
+  jaw: 0.005,
+  corner: { at: new Vector3(0.085, 0.52, 0.1), size: new Vector3(0.06, 0.07, 0.12) },
+};
+
+/** Moves the skin of the lower face, texture and all, as FACE_SHAPE says. */
+function reshapeFace(mesh: SkinnedMesh) {
+  const material = mesh.material as MeshStandardMaterial;
+  const unpack = mesh.skeleton.boneInverses[0];
+  const { x, y, z } = new Vector3().setFromMatrixPosition(unpack);
+  const bind = new Vector4(x, y, z, unpack.getMaxScaleOnAxis());
+  const trial = import.meta.env.DEV ? (window as unknown as { __heroFace?: number[] }).__heroFace : undefined;
+  const [lift, narrow, jaw] = trial ?? [FACE_SHAPE.lift, FACE_SHAPE.narrow, FACE_SHAPE.jaw];
+  if (!lift && !narrow && !jaw) return;
+  const before = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  material.customProgramCacheKey = () => `${key}-shape`;
+  material.onBeforeCompile = (shader, gl) => {
+    before.call(material, shader, gl);
+    shader.uniforms.shapeBind = { value: bind };
+    shader.uniforms.shapeBy = { value: new Vector3(lift, narrow, jaw) };
+    for (const part of ["features", "mouth", "corner"] as const) {
+      shader.uniforms[`${part}At`] = { value: FACE_SHAPE[part].at };
+      shader.uniforms[`${part}Size`] = { value: FACE_SHAPE[part].size };
+    }
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        uniform vec4 shapeBind; uniform vec3 shapeBy;
+        uniform vec3 featuresAt; uniform vec3 featuresSize; uniform vec3 mouthAt; uniform vec3 mouthSize; uniform vec3 cornerAt; uniform vec3 cornerSize;
+        float shapeNear(vec3 p, vec3 at, vec3 size) { return 1.0 - smoothstep(0.0, 1.0, length((p - at) / size)); }`,
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        vec3 shapeFrom = position * shapeBind.w + shapeBind.xyz;
+        vec3 shapeHalf = vec3(abs(shapeFrom.x), shapeFrom.yz);
+        transformed.y += shapeBy.x * shapeNear(shapeFrom, featuresAt, featuresSize) / shapeBind.w;
+        transformed.x -= shapeFrom.x * shapeBy.y * shapeNear(shapeFrom, mouthAt, mouthSize) / shapeBind.w;
+        transformed.x += sign(shapeFrom.x) * shapeBy.z * shapeNear(shapeHalf, cornerAt, cornerSize) / shapeBind.w;`,
+      );
+  };
+}
+
 // The brows, mirrored: the middle of one in the face's bound space and how far
 // its skin reaches. Raised, the middle goes up by `lift` and the skin around
 // it follows less and less. `face` is the part of the head, around the point
@@ -353,6 +412,11 @@ const BROW = {
   down: 0.45,
   rest: 1.5,
 };
+
+// How much of the painted brows stays: hairs less dark than `from` (as a share
+// of the skin's brightness) go, the rest keeps the share `keep`; then the gain
+// and blur level of the skin colour that replaces them.
+const BROW_FADE: [number, number, number, number] = [0.5, 0.25, 1.1, 7.5];
 
 /** Lets the brow skin slide up the forehead: `lift` is 0 at rest, 1 raised. */
 function raiseBrows(mesh: SkinnedMesh, lift: { value: number }) {
@@ -374,6 +438,8 @@ function raiseBrows(mesh: SkinnedMesh, lift: { value: number }) {
     shader.uniforms.browLift = lift;
     shader.uniforms.browReach = { value: trial ? trial[6] : BROW.lift };
     shader.uniforms.browTint = { value: trial ? trial[7] : 0 };
+    const fade = import.meta.env.DEV ? (window as unknown as { __heroBrowFade?: number[] }).__heroBrowFade : undefined;
+    shader.uniforms.browFade = { value: new Vector4(...(fade ?? BROW_FADE)) };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nuniform vec4 browBind;\nuniform vec3 browAt;\nuniform vec3 browSize;\nuniform float browLift;\nuniform float browReach;\nvarying float vBrow;")
       .replace(
@@ -385,7 +451,21 @@ function raiseBrows(mesh: SkinnedMesh, lift: { value: number }) {
       );
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform float browTint;\nvarying float vBrow;")
-      .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.0, 0.0), browTint * vBrow);");
+      .replace("#include <common>", "#include <common>\nuniform vec4 browFade;")
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.0, 0.0), browTint * vBrow);
+        #ifdef USE_MAP
+          // Lighter, thinner brows: the skin around them, from a blurred copy of
+          // the texture, replaces the sparse hairs at the edges and part of the rest.
+          vec3 browSkin = textureLod(map, vMapUv, browFade.w).rgb * diffuse * browFade.z;
+          float browSkinLum = dot(browSkin, vec3(0.333));
+          float browDark = clamp((browSkinLum - dot(diffuseColor.rgb, vec3(0.333))) / max(browSkinLum, 0.001), 0.0, 1.0);
+          float browKeep = smoothstep(browFade.x, browFade.x + 0.25, browDark) * browFade.y;
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(max(browSkin, diffuseColor.rgb), diffuseColor.rgb, browKeep), smoothstep(0.0, 0.35, vBrow) * step(0.02, browDark));
+        #endif`,
+      );
   };
 }
 
@@ -1218,7 +1298,12 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
     }
     // Each lid rests where its eye lets it, and a blink shuts it from there.
     lids.forEach(({ lid, shadow }, i) => {
-      const open = LID_OPEN + Math.max(0, (eyes[i].rotation.x * 180) / Math.PI - LID_FOLLOW_FROM);
+      const trialEye = import.meta.env.DEV ? (window as unknown as { __heroEye?: { rest?: number } }).__heroEye : undefined;
+      const rest = trialEye?.rest ?? LID_REST;
+      const down = (eyes[i].rotation.x * 180) / Math.PI;
+      // Up, the lid clears the iris with the eye. Down, it follows only part of
+      // the way, or the eye would look half asleep.
+      const open = Math.max(LID_OPEN, rest + (down < 0 ? down : down * LID_FOLLOW_DOWN));
       const angle = lerp(open, LID_SHUT, Math.max(shut, extra ? extra.lids * extraHold : 0));
       lid.rotation.x = (angle * Math.PI) / 180;
       const material = shadow.material as MeshBasicMaterial;
@@ -1362,6 +1447,12 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
           // The job title can land on the cord ends; keep it readable there.
           if (material.name === "tips") material.color.setScalar(0.75);
           if (["hoodie", "tips", "skin", "face"].includes(material.name)) addBreathing(mesh, breath, deepAir);
+          if (material.name === "eye" && material.map) {
+            const trialIris = import.meta.env.DEV ? (window as unknown as { __heroEye?: { iris?: number; white?: number } }).__heroEye : undefined;
+            material.map.center.set(0.5, 0.5);
+            material.map.repeat.setScalar(1 / (trialIris?.iris ?? IRIS_SCALE));
+            if (trialIris?.white) material.color.setScalar(trialIris.white);
+          }
           for (const map of [material.map, material.normalMap]) {
             if (map) map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
           }
@@ -1376,6 +1467,10 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
         if ((face as SkinnedMesh).isSkinnedMesh) {
           darkenNostrils(face as SkinnedMesh);
           raiseBrows(face as SkinnedMesh, browLift);
+          model.traverse((child) => {
+            const part = child as SkinnedMesh;
+            if (part.isSkinnedMesh && ["face", "skin"].includes((part.material as MeshStandardMaterial).name)) reshapeFace(part);
+          });
         }
         const skin = face.material as MeshStandardMaterial;
         const lidMaterial = new MeshStandardMaterial({
