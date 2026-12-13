@@ -26,6 +26,8 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { addSantaHat } from "./santa-hat";
+import { isChristmas } from "./season";
 
 /**
  * Real-time character bust for the home hero.
@@ -1486,6 +1488,8 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
         model.updateMatrixWorld(true);
         for (const eye of eyes) lids.push(makeLid(eye, face, lidMaterial));
       }
+      const hatHead = head as Object3D | null;
+      if (hatHead && isChristmas()) addSantaHat(hatHead, model, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
       figure.add(model);
       resize();
       readScroll();
