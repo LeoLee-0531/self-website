@@ -1,6 +1,7 @@
-// Catches a wheel or trackpad scroll at the top of each section: the page glides
-// to the edge, rests there for a moment and lets the rest of that swing run out,
-// so one strong swipe cannot run past a section. Nothing ever pulls the page back.
+// Catches a wheel or trackpad scroll down at the top of each section: the page
+// glides to the edge, rests there for a moment and lets the rest of that swing
+// run out, so one strong swipe cannot run past a section. Scrolling up is the
+// browser's own, with no stops or glides. Nothing ever pulls the page back.
 //
 // CSS scroll snapping cannot do this for a wheel: it undoes small steps and still
 // lets a strong swipe skip sections. Touch screens scroll freely: with snapping,
@@ -169,12 +170,17 @@ window.addEventListener(
     const now = event.timeStamp; // of the input itself, so a slow frame is not a pause
     const pause = now - lastWheel;
 
+    // Up is the browser's own scrolling, from wherever the page is now: no
+    // stops and no glides, even in a passage.
+    if (delta < 0) {
+      stop();
+      caught = null;
+      return;
+    }
     if (!frame) {
       current = target = window.scrollY;
       speed = 0;
     }
-    // The browser keeps its own bounce at the top.
-    if (!frame && delta < 0 && current <= 0) return;
 
     event.preventDefault();
     lastWheel = now;
