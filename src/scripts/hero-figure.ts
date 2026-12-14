@@ -26,8 +26,16 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { addSantaHat } from "./santa-hat";
-import { isChristmas } from "./season";
+import { currentHoliday, type Holiday } from "./holidays";
+import type { Wearer } from "./wear/shared";
+
+// What the figure wears for each holiday, loaded only in its season.
+const WEAR: Record<Holiday, () => Promise<{ wear: (wearer: Wearer) => void }>> = {
+  christmas: () => import("./wear/santa-hat"),
+  "lunar-new-year": () => import("./wear/scarf"),
+  halloween: () => import("./wear/witch-hat"),
+  "mid-autumn": () => import("./wear/pomelo-hat"),
+};
 
 /**
  * Real-time character bust for the home hero.
@@ -778,9 +786,10 @@ function makeLid(eye: Object3D, face: Mesh, material: MeshStandardMaterial) {
  * and head stay still. Distances are in figure heights. The push is always
  * outwards, so the undisturbed shadow map stays valid.
  */
-function addBreathing(mesh: Mesh, breath: { value: number }, deepAir: { value: number }) {
+function addBreathing(mesh: Mesh, breath: { value: number }, deepAir: { value: number }, worn = false) {
   const material = mesh.material as MeshStandardMaterial;
-  const isCloth = material.name === "hoodie" || material.name === "tips";
+  // Something worn over the hoodie (a scarf) moves out with the cloth under it.
+  const isCloth = worn || material.name === "hoodie" || material.name === "tips";
   const isSkinned = (mesh as SkinnedMesh).isSkinnedMesh === true;
   // Skinning already puts vertices in figure space; other meshes have a scale.
   mesh.updateWorldMatrix(true, false);
@@ -812,7 +821,7 @@ function addBreathing(mesh: Mesh, breath: { value: number }, deepAir: { value: n
         uniform vec3 cordEnd;
         vec3 breathPush(vec3 p) {
           vec3 end = vec3(sign(p.x) * cordEnd.x, cordEnd.yz);
-          ${material.name === "hoodie" ? "" : "if (distance(p, end) < 0.06) p = end;"}
+          ${material.name === "hoodie" || worn ? "" : "if (distance(p, end) < 0.06) p = end;"}
           ${isCloth ? "" : "else return vec3(0.0);"}
           float shoulder = smoothstep(0.1, 0.3, abs(p.x)) * smoothstep(-0.35, 0.2, p.y);
           vec2 c = vec2(p.x, p.y - 0.2) / vec2(0.2, 0.16);
@@ -826,7 +835,11 @@ function addBreathing(mesh: Mesh, breath: { value: number }, deepAir: { value: n
       )
       .replace(
         "#include <skinning_vertex>",
-        `#include <skinning_vertex>
+        worn
+          ? // Worn on a turned joint: go to figure space and back with the whole matrix.
+            `#include <skinning_vertex>
+        transformed += inverse(mat3(modelMatrix)) * breathPush((modelMatrix * vec4(transformed, 1.0)).xyz);`
+          : `#include <skinning_vertex>
         transformed += breathPush(transformed * breathPlace.w + breathPlace.xyz) / breathPlace.w;`,
       );
     if (material.name !== "hoodie") return;
@@ -847,6 +860,9 @@ function addBreathing(mesh: Mesh, breath: { value: number }, deepAir: { value: n
 
 export function mountHeroFigure(opts: HeroFigureOptions) {
   const { stage, poster, canvas, modelUrl, scrollRoot, desk, reducedMotion } = opts;
+  // Fetched next to the model; the figure goes on without it if it fails.
+  const holiday = currentHoliday();
+  const dressing = holiday ? WEAR[holiday]().then(({ wear }) => wear, () => null) : Promise.resolve(null);
   const deskQuery = window.matchMedia(DESK_QUERY);
 
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
@@ -1428,7 +1444,8 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
   loader.setMeshoptDecoder(MeshoptDecoder);
   loader
     .loadAsync(modelUrl, (event) => opts.onProgress(event.loaded))
-    .then((gltf) => {
+    .then(async (gltf) => {
+      const wear = await dressing;
       if (disposed) return;
       const model = gltf.scene;
       model.traverse((child) => {
@@ -1488,8 +1505,20 @@ export function mountHeroFigure(opts: HeroFigureOptions) {
         model.updateMatrixWorld(true);
         for (const eye of eyes) lids.push(makeLid(eye, face, lidMaterial));
       }
-      const hatHead = head as Object3D | null;
-      if (hatHead && isChristmas()) addSantaHat(hatHead, model, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+      const wearHead = head as Object3D | null;
+      if (wear && wearHead) {
+        try {
+          wear({
+            head: wearHead,
+            chest: rig.chest ?? null,
+            model,
+            anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+            breathe: (mesh) => addBreathing(mesh, breath, deepAir, true),
+          });
+        } catch (error) {
+          if (import.meta.env.DEV) console.info("[hero] holiday accessory unavailable:", error);
+        }
+      }
       figure.add(model);
       resize();
       readScroll();

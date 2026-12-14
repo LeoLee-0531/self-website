@@ -65,11 +65,12 @@ const title = "You-Cheng Li (Leo)";
 			import "../scripts/clean-url";
 			import "../scripts/language-swap";
 			import "../scripts/section-stops";
-			import { isChristmas } from "../scripts/season";
+			import { currentHoliday } from "../scripts/holidays";
 
 			if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 				import("../scripts/section-reveals");
-				if (isChristmas()) import("../scripts/snow").then(({ startSnow }) => startSnow());
+				const holiday = currentHoliday();
+				if (holiday) import("../scripts/falling").then(({ startFalling }) => startFalling(holiday));
 			}
 		</script>
 
