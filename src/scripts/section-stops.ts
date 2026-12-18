@@ -161,6 +161,7 @@ window.addEventListener(
     if (touch.matches || reducedMotion.matches || !event.cancelable || event.defaultPrevented) return;
     if (event.ctrlKey || event.shiftKey) return; // zoom, sideways
     if (document.documentElement.classList.contains("is-loading")) return; // LoadingScreen.astro
+    if (document.querySelector("dialog[open]")) return; // the wheel scrolls the dialog, not the page
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.deltaY === 0) return;
 
     const unit = [1, 36, window.innerHeight][event.deltaMode];

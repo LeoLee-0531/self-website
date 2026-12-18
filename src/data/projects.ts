@@ -35,6 +35,12 @@ import surveyPreview from "../assets/projects/medical-learning-system/survey-pre
 import surveyResults from "../assets/projects/medical-learning-system/survey-results.webp";
 import tags from "../assets/projects/medical-learning-system/tags.webp";
 import teacherHome from "../assets/projects/medical-learning-system/teacher-home.webp";
+import onboardingEditor from "../assets/projects/onboarding-system/questionnaire-editor.webp";
+import onboardingReminders from "../assets/projects/onboarding-system/reminders.webp";
+import onboardingExports from "../assets/projects/onboarding-system/data-exports.webp";
+import onboardingTemplate from "../assets/projects/onboarding-system/email-template.webp";
+import onboardingStudent from "../assets/projects/onboarding-system/student.webp";
+import onboardingStudents from "../assets/projects/onboarding-system/students.webp";
 import type { Localized } from "../i18n";
 
 type Project = {
@@ -56,8 +62,25 @@ export type FeaturedProject = Project & {
 };
 
 export type Experiment = Project & {
-  /** Says openly how far it got. */
+  /** Says openly where it stands. */
   stage: Localized;
+  /** Shown in the project's dialog. Everything here comes from the repository. */
+  details: {
+    intro: Localized;
+    features: Localized[];
+    build: Localized[];
+  };
+};
+
+/** A second lead project, with a few pictures laid out beside its text. */
+export type Showcase = Experiment & {
+  category: Localized;
+  /**
+   * Six desktop screens, 2880 x 1800. The first is the large one, the next two
+   * stand beside it and the last three beneath. Under each: the feature in a few words (label) and
+   * what it is good for (point).
+   */
+  screens: { image: ImageMetadata; title: Localized; label: Localized; point: Localized }[];
 };
 
 export const featured: FeaturedProject = {
@@ -110,34 +133,193 @@ export const featured: FeaturedProject = {
   ],
 };
 
-// Unfinished work. The repositories stay unlinked until they are tidied up.
+export const showcase: Showcase = {
+  // The university's office is not named. The repository is private.
+  title: { en: "Student Onboarding System", zh: "境外新生報到系統" },
+  category: { en: "Full-stack development", zh: "全端開發" },
+  stage: { en: "In development", zh: "開發中" },
+  summary: {
+    en: "Pre-arrival check-in for a university's new international students: rosters, dynamic forms, file uploads and bulk email.",
+    zh: "大學境外新生的入學前報到系統：學生名冊、動態表單、附件上傳與批次寄信。",
+  },
+  stack: ["Next.js", "TypeScript", "Express", "Prisma", "PostgreSQL", "MinIO", "Docker"],
+  details: {
+    intro: {
+      en: "A web system a university's international office uses to prepare new international students before they arrive. Staff send questionnaires to each intake and collect the answers and documents in one place.",
+      zh: "大學國際事務單位在境外新生抵台前使用的報到系統。承辦人員把問卷發給各梯次學生，回覆和文件都集中在同一處。",
+    },
+    features: [
+      {
+        en: "Intakes and rosters: students are imported by intake and sign in with their email and date of birth.",
+        zh: "入學批次與名冊：依批次匯入學生，學生用 email 和生日登入。",
+      },
+      {
+        en: "Questionnaires that staff build themselves, in Chinese and English, with text, choice, date, time and file questions.",
+        zh: "承辦人員自己設計的中英雙語問卷，題型有文字、單選、複選、日期、時間與檔案上傳。",
+      },
+      {
+        en: "Tags, email templates, and invitations and reminders sent by email in bulk.",
+        zh: "標籤、信件範本，以及批次寄出的邀請信和提醒信。",
+      },
+      {
+        en: "Excel import and export of the data other offices need.",
+        zh: "其他處室需要的資料，可用 Excel 匯入匯出。",
+      },
+    ],
+    build: [
+      {
+        en: "A pnpm monorepo: a Next.js web app and an Express API share Zod schemas for every request and response.",
+        zh: "pnpm monorepo：Next.js 前端與 Express API 共用 Zod schema，定義每個請求與回應。",
+      },
+      {
+        en: "PostgreSQL through Prisma. Files go from the browser straight to MinIO with presigned URLs, so the API never handles their bytes.",
+        zh: "資料庫是 PostgreSQL（Prisma）。檔案用 presigned URL 從瀏覽器直傳 MinIO，API 不經手檔案內容。",
+      },
+      {
+        en: "Runs in Docker Compose, and is tested with Vitest, Testcontainers and Playwright.",
+        zh: "以 Docker Compose 執行，用 Vitest、Testcontainers 和 Playwright 測試。",
+      },
+    ],
+  },
+  // A local copy with made-up students. The university's name, crest and staff
+  // were replaced before the pictures were taken.
+  screens: [
+    {
+      image: onboardingStudents,
+      title: { en: "Roster with status, needs and unanswered questionnaires", zh: "學生名冊：報到狀態、需求標籤與未填問卷" },
+      label: { en: "Roster", zh: "學生名冊" },
+      point: { en: "Who has checked in and who still owes an answer, on one page.", zh: "誰報到了、誰還沒填，一頁看完。" },
+    },
+    {
+      image: onboardingExports,
+      title: { en: "Data for other offices: student numbers, dormitory, fees and buddies", zh: "給其他處室的資料：學號、宿舍、繳費與學伴" },
+      label: { en: "Data for other offices", zh: "跨處室資料" },
+      point: { en: "Student numbers, dormitory, fees and buddies: download a list, upload the result.", zh: "學號、宿舍、繳費、學伴：下載名單，回填結果。" },
+    },
+    {
+      image: onboardingEditor,
+      title: { en: "Editing a questionnaire in Chinese and English", zh: "編輯中英雙語問卷" },
+      label: { en: "Custom questionnaires", zh: "自訂問卷" },
+      point: { en: "Staff write their own, in Chinese and English.", zh: "承辦人員自己出題，中英雙語。" },
+    },
+    {
+      image: onboardingReminders,
+      title: { en: "Sending reminders to chosen students", zh: "寄提醒信給選取的學生" },
+      label: { en: "Bulk email", zh: "批次寄信" },
+      point: { en: "Tick students, send every reminder at once.", zh: "勾選學生，一次寄出提醒信。" },
+    },
+    {
+      image: onboardingTemplate,
+      title: { en: "An email template with its variables", zh: "信件範本與可用的變數" },
+      label: { en: "Email templates", zh: "信件範本" },
+      point: { en: "Written once; the name and deadline fill themselves in.", zh: "寫一次，姓名和期限自動帶入。" },
+    },
+    {
+      image: onboardingStudent,
+      title: { en: "One student's record", zh: "單一學生的資料" },
+      label: { en: "Student record", zh: "學生資料" },
+      point: { en: "Everything about one student on one page.", zh: "一位學生的資料，集中在一頁。" },
+    },
+  ],
+};
+
+// Smaller projects. Only public repositories are linked.
 export const experiments: Experiment[] = [
   {
-    title: { en: "AI Voice Sales Agent", zh: "AI 語音銷售助理" },
-    stage: { en: "Hackathon prototype", zh: "黑客松原型" },
+    title: { en: "YunTech Course Bot", zh: "雲科大選課機器人" },
+    stage: { en: "Open source", zh: "開源" },
     summary: {
-      en: "A voice agent that asks what customers need before it recommends anything. Won 1st place at an AWS Generative AI Hackathon.",
-      zh: "先問清楚需求才推薦的語音助理。在 AWS 生成式 AI 黑客松獲得第一名。",
+      en: "Watches chosen courses during add/drop and enrols as soon as a seat opens, reading the captcha with OCR and reporting to Discord.",
+      zh: "加退選期間監看指定課程，一有名額就自動加選；用 OCR 辨識驗證碼，結果傳到 Discord。",
     },
-    stack: ["Next.js", "Express", "Socket.IO", "AWS Transcribe", "GPT-SoVITS"],
+    stack: ["Python", "Requests", "Beautiful Soup", "EasyOCR", "Docker"],
+    details: {
+      intro: {
+        en: "A bot for YunTech's add/drop period. It checks the courses each user wants and enrols them as soon as a seat opens, so nobody has to sit refreshing the page.",
+        zh: "雲科大加退選期間用的機器人。它定時查詢每位使用者想選的課，一有名額就替他們加選，不必一直守著網頁重新整理。",
+      },
+      features: [
+        {
+          en: "Checks the seats on a set interval, every 30 seconds by default.",
+          zh: "依設定的間隔查詢名額，預設每 30 秒一次。",
+        },
+        {
+          en: "Signs in and enrols by itself, then stops watching that course.",
+          zh: "自動登入並加選，成功後就不再監看那門課。",
+        },
+        {
+          en: "Several accounts, each with its own course list. Changes apply without a restart.",
+          zh: "支援多個帳號，各自有自己的課程清單；修改設定不必重新啟動。",
+        },
+        {
+          en: "Reports each result to Discord through a webhook.",
+          zh: "每次的結果都透過 Webhook 傳到 Discord。",
+        },
+      ],
+      build: [
+        {
+          en: "Requests and Beautiful Soup work the school system's ASP.NET forms, carrying their state fields from page to page.",
+          zh: "用 Requests 和 Beautiful Soup 操作學校系統的 ASP.NET 表單，在頁面之間帶著表單的狀態欄位。",
+        },
+        {
+          en: "EasyOCR reads the captcha. When it reads nothing, the bot fetches a new image.",
+          zh: "EasyOCR 辨識驗證碼，讀不出來就重新取得一張。",
+        },
+        {
+          en: "Runs in Docker, with the CPU build of PyTorch to keep the image small.",
+          zh: "以 Docker 執行，PyTorch 用 CPU 版本，讓映像檔小一點。",
+        },
+      ],
+    },
+    href: "https://github.com/LeoLee-0531/yuntech-course-bot",
   },
   {
-    title: { en: "Smart Information Sorting", zh: "智慧資訊整理" },
-    stage: { en: "Prototype", zh: "原型" },
+    title: { en: "Ebook Downloader", zh: "電子書下載工具" },
+    stage: { en: "Open source", zh: "開源" },
     summary: {
-      en: "A LINE bot that explores how AI can turn saved messages into notes.",
-      zh: "一個 LINE 機器人，嘗試用 AI 把存下來的訊息整理成筆記。",
+      en: "A browser extension that saves books you have bought in the Books.com.tw reader as PDFs, whole or by chapter.",
+      zh: "瀏覽器擴充套件，把博客來閱讀器裡已購買的書存成 PDF，可整本或依章節下載。",
     },
-    stack: ["Next.js", "TypeScript", "Express", "Prisma", "MongoDB", "LINE LIFF"],
-  },
-  {
-    title: { en: "Brain Age Prediction", zh: "腦齡預測" },
-    stage: { en: "Experiment", zh: "實驗" },
-    summary: {
-      en: "Estimating brain age from MRI scans with a lightweight deep learning model.",
-      zh: "用輕量的深度學習模型，從 MRI 影像推估大腦年齡。",
+    stack: ["JavaScript", "Chrome Extension", "Tampermonkey", "pdf-lib"],
+    details: {
+      intro: {
+        en: "A Chrome extension and a Tampermonkey script for the Books.com.tw ebook reader. They save a book you have bought, whole or by chapter, as a PDF for your own backup.",
+        zh: "給博客來電子書閱讀器用的 Chrome 擴充套件和 Tampermonkey 腳本，把已購買的書整本或依章節存成 PDF，作為個人備份。",
+      },
+      features: [
+        {
+          en: "Whole books or chosen chapters, taken from the reader's own table of contents.",
+          zh: "整本或勾選章節下載，章節取自閱讀器本身的目錄。",
+        },
+        {
+          en: "Fixed-layout books are saved page by page; in the extension, reflowable books keep their text selectable.",
+          zh: "固定版面的書逐頁儲存；擴充套件版的文字 EPUB 會保留可選取的文字。",
+        },
+        {
+          en: "Every page number is checked. On a problem it stops and says why, rather than saving a PDF with pages missing.",
+          zh: "每一頁都核對頁碼；出問題就停下來說明原因，不會存出缺頁的 PDF。",
+        },
+        {
+          en: "A live diagnostic log that can be exported, with image addresses and tokens hidden.",
+          zh: "可匯出的即時診斷紀錄，會隱藏圖片網址和權杖。",
+        },
+      ],
+      build: [
+        {
+          en: "Moves through the book with the reader's own EPUB engine instead of simulated clicks, and checks where it landed.",
+          zh: "用閱讀器本身的 EPUB 引擎翻到目標章節，不靠模擬點擊，並核對是否真的到了。",
+        },
+        {
+          en: "Builds PDFs with pdf-lib. Large files reach an offscreen document in 1 MiB pieces, under Chrome's message size limit.",
+          zh: "用 pdf-lib 產生 PDF；大型檔案切成 1 MiB 傳到 offscreen document，避開 Chrome 的訊息大小上限。",
+        },
+        {
+          en: "Reflowable chapters are laid out on a print page and saved with Chrome's own PDF engine. Covered by automated tests with Node's test runner.",
+          zh: "文字書的章節在列印頁排版，交給 Chrome 原生的 PDF 引擎輸出；並用 Node 內建的測試工具寫了自動化測試。",
+        },
+      ],
     },
-    stack: ["Python", "SimpleITK", "ANTs"],
+    href: "https://github.com/LeoLee-0531/ebooks_downloader",
   },
 ];
 
