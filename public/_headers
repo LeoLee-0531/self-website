@@ -6,6 +6,7 @@
 
 # Security headers for every page and file.
 # - No other site may show this one inside a frame (clickjacking).
+# - No other site may show this one's pictures or files in its own pages (hotlinking).
 # - Browsers must not guess a file's type from its content.
 # - Other sites see only the domain, not the full address, when a link is followed.
 # - Camera, microphone and location are off. Motion sensors stay on:
@@ -19,4 +20,5 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000
