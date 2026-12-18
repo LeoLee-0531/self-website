@@ -63,6 +63,7 @@ const title = "You-Cheng Li (Leo)";
 
 		<script>
 			import "../scripts/clean-url";
+			import "../scripts/guard-images";
 			import "../scripts/language-swap";
 			import "../scripts/section-stops";
 			import { currentHoliday } from "../scripts/holidays";
@@ -102,6 +103,15 @@ const title = "You-Cheng Li (Leo)";
 				html {
 					scroll-behavior: smooth;
 				}
+			}
+
+			// Pictures cannot be dragged out or saved with a long press; the
+			// right-click menu is stopped in src/scripts/guard-images.ts.
+			:global(img),
+			:global(canvas) {
+				-webkit-user-drag: none;
+				-webkit-touch-callout: none;
+				user-select: none;
 			}
 
 			// The browser's bounce would show a gap under the cropped footer name.
