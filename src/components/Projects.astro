@@ -1,8 +1,8 @@
 ---
 import { getImage, Image } from "astro:assets";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, X } from "@lucide/astro";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Plus, X } from "@lucide/astro";
 import SectionHeader from "./SectionHeader.astro";
-import { allProjectsHref, experiments, featured } from "../data/projects";
+import { allProjectsHref, experiments, featured, showcase } from "../data/projects";
 import { useLocale } from "../i18n";
 
 const { t } = useLocale(Astro.currentLocale);
@@ -16,6 +16,20 @@ const large = await Promise.all(
   screens.map((screen) => getImage({ src: screen.image, width: screen.image.width, format: "webp", quality: 82 })),
 );
 const count = String(screens.length);
+// The second lead project: its first screen large, two beside it and three
+// beneath. Each opens at full size.
+const collage = await Promise.all(
+  showcase.screens.map(async (screen, i) => ({
+    ...screen,
+    role: i === 0 ? "main" : "side",
+    large: await getImage({ src: screen.image, width: screen.image.width, format: "webp", quality: 82 }),
+  })),
+);
+// Every project with a dialog of details, keyed for the buttons that open them.
+const detailed = [
+  { key: "showcase", item: showcase },
+  ...experiments.map((item, i) => ({ key: String(i), item })),
+];
 ---
 
 <section class="projects" id="projects">
@@ -36,7 +50,10 @@ const count = String(screens.length);
         <p class="category">{t(featured.category)}</p>
         <h3 class="featured-title">
           {featured.href ? (
-            <a href={featured.href} target="_blank" rel="noopener">{t(featured.title)}</a>
+            <a class="title-link" href={featured.href} target="_blank" rel="noopener">
+              {t(featured.title)}
+              <ArrowUpRight size={24} strokeWidth={2.25} aria-hidden="true" />
+            </a>
           ) : (
             t(featured.title)
           )}
@@ -81,19 +98,64 @@ const count = String(screens.length);
       </div>
     </article>
 
+    <article class="featured mirrored">
+      <div class="featured-text">
+        <p class="category">{t(showcase.category)} · {t(showcase.stage)}</p>
+        <h3 class="featured-title">{t(showcase.title)}</h3>
+        <p class="featured-summary">{t(showcase.summary)}</p>
+        <ul class="stack" aria-label={t({ en: "Tech stack", zh: "使用技術" })}>
+          {showcase.stack.map((tool) => <li>{tool}</li>)}
+        </ul>
+        <button class="more open-screens" type="button" data-open-project="showcase" aria-haspopup="dialog">
+          {t({ en: "Read the details", zh: "看詳細內容" })}
+          <Plus size={20} strokeWidth={2.25} aria-hidden="true" />
+        </button>
+      </div>
+      <div class="collage">
+        {collage.map((screen) => (
+          <figure class:list={["piece", screen.role]}>
+            <button
+              class="shot"
+              type="button"
+              data-zoom={screen.large.src}
+              data-width={screen.image.width}
+              data-height={screen.image.height}
+              aria-label={t({ en: `Enlarge: ${t(screen.title)}`, zh: `放大：${t(screen.title)}` })}
+            >
+              <Image
+                src={screen.image}
+                alt={t(screen.title)}
+                widths={[640, 1280]}
+                sizes={screen.role === "main"
+                  ? "(max-width: 640px) 100vw, (max-width: 1024px) 64vw, 34rem"
+                  : "(max-width: 640px) 50vw, (max-width: 1024px) 32vw, 17rem"}
+                quality={78}
+                loading="lazy"
+                decoding="async"
+              />
+            </button>
+            <figcaption>
+              <strong>{t(screen.label)}</strong>
+              <span>{t(screen.point)}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </article>
+
     <div class="band">
       <div class="content-wrapper columns">
-        <h3 class="experiments-title">{t({ en: "Prototypes & experiments", zh: "原型與實驗" })}</h3>
+        <h3 class="experiments-title">{t({ en: "More projects", zh: "其他作品" })}</h3>
         <div>
           <ul class="experiments">
-            {experiments.map((item) => (
+            {experiments.map((item, i) => (
               <li>
                 <h4 class="experiment-title">
-                  {item.href ? (
-                    <a href={item.href} target="_blank" rel="noopener">{t(item.title)}</a>
-                  ) : (
-                    t(item.title)
-                  )}
+                  <!-- Stretched over the whole row, so the row opens the dialog. -->
+                  <button class="experiment-open" type="button" data-open-project={i} aria-haspopup="dialog">
+                    {t(item.title)}
+                    <Plus size={20} strokeWidth={2.25} aria-hidden="true" />
+                  </button>
                 </h4>
                 <p class="stage">{t(item.stage)}</p>
                 <p class="experiment-summary">{t(item.summary)}</p>
@@ -111,6 +173,52 @@ const count = String(screens.length);
       </div>
     </div>
   </div>
+
+  {detailed.map(({ key, item }) => (
+    <dialog class="details" data-project={key} aria-labelledby={`project-${key}-title`}>
+      <div class="details-panel">
+        <header class="details-head">
+          <div>
+            <p class="stage">{t(item.stage)}</p>
+            <h3 class="details-title" id={`project-${key}-title`}>{t(item.title)}</h3>
+          </div>
+          <button class="details-close" type="button" data-close aria-label={t({ en: "Close", zh: "關閉" })}>
+            <X size={22} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </header>
+        <div class="details-body">
+          <p class="details-intro">{t(item.details.intro)}</p>
+          <h4 class="details-heading">{t({ en: "What it does", zh: "做了什麼" })}</h4>
+          <ul class="details-list">
+            {item.details.features.map((line) => <li>{t(line)}</li>)}
+          </ul>
+          <h4 class="details-heading">{t({ en: "How it is built", zh: "怎麼做的" })}</h4>
+          <ul class="details-list">
+            {item.details.build.map((line) => <li>{t(line)}</li>)}
+          </ul>
+          <h4 class="details-heading">{t({ en: "Tech stack", zh: "使用技術" })}</h4>
+          <ul class="stack">
+            {item.stack.map((tool) => <li>{tool}</li>)}
+          </ul>
+        </div>
+        <footer class="details-foot">
+          {item.href ? (
+            <a class="more" href={item.href} target="_blank" rel="noopener">
+              {t({ en: "View the code on GitHub", zh: "在 GitHub 看程式碼" })}
+              <ArrowUpRight size={20} strokeWidth={2.25} aria-hidden="true" />
+            </a>
+          ) : (
+            <p class="details-private">{t({ en: "The code is private.", zh: "程式碼未公開。" })}</p>
+          )}
+        </footer>
+      </div>
+    </dialog>
+  ))}
+
+  <!-- One picture of the second lead project at full size. Any click closes it. -->
+  <dialog class="zoom" data-zoom-viewer aria-label={t({ en: "Enlarged picture", zh: "放大的畫面" })}>
+    <img class="zoom-shot" alt="" />
+  </dialog>
 
   <dialog class="viewer" data-viewer aria-label={t({ en: `${t(featured.title)}: screens`, zh: `${t(featured.title)}：畫面` })}>
     <button class="viewer-button close" type="button" data-close aria-label={t({ en: "Close", zh: "關閉" })}>
@@ -149,6 +257,7 @@ const count = String(screens.length);
 
 <script>
   import "../scripts/project-wall";
+  import "../scripts/project-details";
 </script>
 
 <style lang="scss">
@@ -263,6 +372,141 @@ const count = String(screens.length);
     font-size: $font-size-20;
     line-height: 1.6;
     text-wrap: pretty;
+  }
+
+  // ---- second lead project ------------------------------------------------
+
+  // Pictures on the page's left edge, text on the right: the other way round
+  // from the project above it.
+  .featured.mirrored {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+
+    .featured-text {
+      grid-column: 2;
+      grid-row: 1;
+      padding: 5rem max(4rem, calc((100vw - 1440px) / 2 + 4rem)) 5rem 1rem;
+    }
+
+    @media (max-width: 1024px) {
+      grid-template-columns: minmax(0, 1fr);
+
+      .featured-text {
+        grid-column: 1;
+        padding: 4rem 2rem 1.5rem;
+      }
+    }
+  }
+
+  // Three columns. The large screen takes two of them and two rows; the others
+  // fill the rest. Under each picture: the feature and what it is good for.
+  .collage {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem 1rem;
+    align-self: center;
+    padding: 5rem 3rem 5rem max(4rem, calc((100vw - 1440px) / 2 + 4rem));
+
+    @media (max-width: 1024px) {
+      grid-row: 2;
+      padding: 1rem 2rem 4rem;
+    }
+
+    // Phones: the large screen across, the others two to a row.
+    @media (max-width: 640px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem 0.75rem;
+    }
+  }
+
+  .piece {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    transition: opacity 0.45s $ease-out-expo;
+
+    // The large picture fills both rows, so its caption lines up with the
+    // one beside it; the picture is cut at the bottom.
+    &.main {
+      grid-column: span 2;
+      grid-row: span 2;
+
+      @media (min-width: 641px) {
+        .shot {
+          flex: 1;
+        }
+
+        :global(img) {
+          position: absolute;
+          inset: 0;
+          height: 100%;
+          object-fit: cover;
+          object-position: top left;
+        }
+      }
+
+      @media (max-width: 640px) {
+        grid-row: auto;
+      }
+    }
+
+    figcaption {
+      display: grid;
+      gap: 0.125rem;
+      margin-top: 0.75rem;
+      font-size: $font-size-14;
+      line-height: $line-height-20;
+    }
+
+    strong {
+      color: $cream;
+      font-size: $font-size-16;
+      font-weight: $font-weight-medium;
+      line-height: $line-height-26;
+    }
+
+    span {
+      color: $cream-muted;
+      text-wrap: pretty;
+    }
+  }
+
+  .shot {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background-color: $night-tile;
+    box-shadow: 0 1.5rem 3rem rgba(#000, 0.35);
+    cursor: zoom-in;
+    transition: transform 0.45s $ease-out-expo;
+
+    :global(img) {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    &:focus-visible {
+      outline: 3px solid $apricot;
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 640px) {
+      border-radius: 6px;
+    }
+  }
+
+  @media (hover: hover) {
+    .collage:has(.shot:hover) .piece:not(:has(.shot:hover)) {
+      opacity: 0.55;
+    }
+
+    .shot:hover {
+      transform: translateY(-0.375rem);
+    }
   }
 
   // ---- screen wall ---------------------------------------------------------
@@ -673,6 +917,69 @@ const count = String(screens.length);
     }
   }
 
+  // The whole row opens the project's dialog. The plus says so before the
+  // pointer reaches it, and on touch screens.
+  .experiments > li {
+    position: relative;
+  }
+
+  .experiment-open {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: color 0.25s $ease-out-expo;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+    }
+
+    :global(svg) {
+      display: inline-block;
+      margin-left: 0.25em;
+      vertical-align: -0.1em;
+      transition: transform 0.45s $ease-out-expo;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      outline: 2px solid $apricot;
+      outline-offset: 4px;
+      border-radius: 8px;
+    }
+  }
+
+  @media (hover: hover) {
+    .experiments > li:hover .experiment-open {
+      color: $apricot;
+
+      :global(svg) {
+        transform: scale(1.2);
+      }
+    }
+  }
+
+  // A linked title carries the same arrow as "More on GitHub", so it reads as a
+  // link before the pointer reaches it, and on touch screens.
+  .title-link :global(svg) {
+    display: inline-block;
+    margin-left: 0.25em;
+    vertical-align: -0.1em;
+    transition: transform 0.35s $ease-out-expo;
+  }
+
+  .title-link:hover :global(svg) {
+    transform: translate(2px, -2px);
+  }
+
   .stage {
     margin: 0;
     color: $stone-71;
@@ -722,8 +1029,14 @@ const count = String(screens.length);
 
   @media (prefers-reduced-motion: reduce) {
     .sheet,
-    .hint {
+    .hint,
+    .piece,
+    .shot {
       transition: none;
+    }
+
+    .shot:hover {
+      transform: none;
     }
 
     .tile:hover .sheet {
@@ -738,8 +1051,227 @@ const count = String(screens.length);
       transform: none;
     }
 
-    .more:hover :global(svg) {
+    .more:hover :global(svg),
+    .title-link:hover :global(svg),
+    .experiments > li:hover .experiment-open :global(svg) {
       transform: none;
     }
+  }
+
+  // ---- project details -----------------------------------------------------
+
+  // The dialog fills the window and is see-through; its panel comes in from the
+  // right, or from below on phones. A click beside the panel closes it.
+  .details {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $cream;
+    font-family: $font-outfit;
+
+    &[open] {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    &::backdrop {
+      background-color: rgba($night, 0.72);
+      transition: opacity 0.3s ease-out;
+    }
+
+    &[data-leaving]::backdrop {
+      opacity: 0;
+    }
+
+    @starting-style {
+      &[open]::backdrop {
+        opacity: 0;
+      }
+    }
+
+    @media (max-width: 768px) {
+      &[open] {
+        align-items: flex-end;
+      }
+    }
+  }
+
+  .details-panel {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: min(44rem, 100vw - 4rem);
+    height: 100%;
+    border-left: 1px solid $night-line;
+    background-color: $night-panel;
+    box-shadow: -2rem 0 5rem rgba(#000, 0.35);
+
+    @media (max-width: 768px) {
+      width: 100%;
+      height: calc(100% - 2.5rem);
+      border-top: 1px solid $night-line;
+      border-left: 0;
+      border-radius: 16px 16px 0 0;
+      box-shadow: 0 -2rem 5rem rgba(#000, 0.35);
+    }
+  }
+
+  .details-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5rem;
+    padding: 2.5rem 3rem 1.5rem;
+    border-bottom: 1px solid $night-line;
+
+    @media (max-width: 768px) {
+      padding: 1.75rem 1.5rem 1.25rem;
+    }
+  }
+
+  .details-title {
+    margin: 0.25rem 0 0;
+    font-family: $font-display;
+    font-size: $font-size-36;
+    font-weight: 400;
+    line-height: 1.2;
+    text-wrap: balance;
+
+    @media (max-width: 768px) {
+      font-size: $font-size-24;
+    }
+  }
+
+  .details-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.25rem -0.5rem 0 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: $cream-muted;
+    cursor: pointer;
+    transition:
+      color 0.25s $ease-out-expo,
+      background-color 0.25s $ease-out-expo;
+
+    &:hover {
+      background-color: $night-tile-active;
+      color: $cream;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $apricot;
+      outline-offset: 2px;
+    }
+  }
+
+  .details-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2rem 3rem 2.5rem;
+    scrollbar-color: $night-tile-active transparent;
+
+    @media (max-width: 768px) {
+      padding: 1.5rem 1.5rem 2rem;
+    }
+  }
+
+  .zoom {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 1.5rem;
+    border: 0;
+    background: none;
+    cursor: zoom-out;
+
+    &[open] {
+      display: grid;
+      place-items: center;
+    }
+
+    &::backdrop {
+      background-color: rgba($night, 0.94);
+    }
+  }
+
+  .zoom-shot {
+    width: auto;
+    height: auto;
+    max-width: calc(100vw - 3rem);
+    max-height: calc(100dvh - 3rem);
+    border-radius: 12px;
+    background-color: $cream;
+    box-shadow: 0 2rem 5rem rgba(#000, 0.5);
+  }
+
+  .details-intro {
+    max-width: 36rem;
+    margin: 0;
+    color: $cream;
+    font-size: $font-size-18;
+    line-height: $line-height-32;
+    text-wrap: pretty;
+  }
+
+  .details-heading {
+    margin: 2.25rem 0 0.75rem;
+    color: $stone-71;
+    font-family: inherit;
+    font-size: $font-size-16;
+    font-weight: $font-weight-medium;
+    line-height: $line-height-26;
+  }
+
+  .details-list {
+    display: grid;
+    gap: 0.625rem;
+    max-width: 36rem;
+    margin: 0;
+    padding: 0 0 0 1.25rem;
+    list-style: disc;
+    color: $cream-muted;
+    font-size: $font-size-16;
+    line-height: $line-height-26;
+    text-wrap: pretty;
+
+    li::marker {
+      color: $stone-60;
+    }
+  }
+
+  .details-body .stack {
+    margin-top: 0;
+  }
+
+  .details-foot {
+    padding: 1rem 3rem;
+    border-top: 1px solid $night-line;
+
+    .more {
+      margin-top: 0;
+    }
+
+    @media (max-width: 768px) {
+      padding: 0.75rem 1.5rem calc(0.75rem + env(safe-area-inset-bottom));
+    }
+  }
+
+  .details-private {
+    margin: 0;
+    padding: 0.75rem 0;
+    color: $stone-71;
+    font-size: $font-size-16;
+    line-height: $line-height-26;
   }
 </style>
