@@ -167,12 +167,13 @@ const modelSize = statSync("src/assets/models/avatar.glb").size;
 
   // The copy has a fixed height, so the figure is sized against it: the
   // greeting always lands on the hoodie just under the collar, never on the
-  // neck or the light cord tips.
+  // neck or the light cord tips. The 600px floor keeps the still image's lower
+  // edge in the dark on short screens.
   .hero-poster {
     --hero-height: max(100svh, 620px);
-    --figure-height: min(234vw, 2.2165 * var(--hero-height) - 743px);
+    --figure-height: min(187vw, max(600px, 1.773 * var(--hero-height) - 594px));
     --copy-top: 305px;
-    top: calc(var(--hero-height) - var(--copy-top) - 0.479 * var(--figure-height));
+    top: calc(var(--hero-height) - var(--copy-top) - 0.51 * var(--figure-height));
     left: 50%;
     width: auto;
     height: var(--figure-height);
@@ -181,7 +182,7 @@ const modelSize = statSync("src/assets/models/avatar.glb").size;
     transform: translateX(-50%);
 
     @media (min-width: 641px) {
-      --figure-height: min(176vw, 2.2165 * var(--hero-height) - 743px);
+      --figure-height: min(141vw, max(600px, 1.773 * var(--hero-height) - 594px));
       --copy-top: 300px;
     }
   }
