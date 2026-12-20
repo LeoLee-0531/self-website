@@ -124,28 +124,29 @@ function introduction() {
   );
 }
 
-// The project grid unrolls as one sheet.
-function projects() {
-  const grid = document.querySelector<HTMLElement>(".project-grid");
-  const description = document.querySelector<HTMLElement>(".projects .description");
-  if (!grid?.parentElement || !description || !isBelow(grid)) return;
+// The wall of screens fades in while it slides along its own rows, from the
+// window's right edge into place. It starts once a quarter of it is on screen:
+// tied to anything larger, the part in view was over within a frame.
+function wall() {
+  const view = document.querySelector<HTMLElement>("[data-wall]");
+  const plane = view?.querySelector<HTMLElement>(".plane");
+  if (!view || !plane || !isBelow(view)) return;
 
-  grid.style.clipPath = "inset(0 0 100% 0)";
-  // A visitor who comes back up from the end meets the grid before the description.
-  inView(grid.parentElement, () => {
-    if (description.getBoundingClientRect().bottom < 0) release([grid]);
-    return () => {}; // keeps watching for the next arrival
-  });
+  view.style.opacity = "0";
   inView(
-    description,
+    view,
     () => {
+      animate(view, { opacity: [0, 1] }, { duration: 0.45, ease: "easeOut" }).then(() => release([view]));
+      // The direction of a row, as .plane in Projects.astro is turned. Its own
+      // property, because project-wall.ts moves the wall through `transform`.
+      // Softer than EASE, which would be most of the way before the wall shows.
       animate(
-        grid,
-        { clipPath: ["inset(0 0 100% 0)", "inset(0 0 0% 0)"] },
-        { duration: 1, delay: 0.1, ease: EASE },
-      ).then(() => release([grid]));
+        plane,
+        { translate: ["14rem -5.2rem", "0rem 0rem"] },
+        { duration: 0.9, ease: [0.33, 1, 0.68, 1] },
+      ).then(() => plane.style.removeProperty("translate"));
     },
-    { margin: "0px 0px -15% 0px" },
+    { amount: 0.25 },
   );
 }
 
@@ -225,5 +226,5 @@ function journey() {
 headings();
 tools();
 introduction();
-projects();
+wall();
 journey();
